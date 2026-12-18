@@ -25,6 +25,10 @@ def fabric(name):
         tone = 243 + 5*wave(x*93) + 4*wave(y*99) + 4*wave((x+y)*42) + noise(3)
     elif name == 'weave':
         tone = 217 + 12*wave(x*96) + 11*wave(y*96) + noise(7)
+    elif name == 'broadloom':
+        # Clipped wool pile with subtle variation in the direction of the nap.
+        tone = 227 + noise(16) + 5*wave(x*113+y*2) + 3*wave(x*3-y*5)
+        tone -= 11*np.maximum(0, wave(y*81+wave(x*5)*3))**9
     elif name == 'carpet':
         tone = 198 + noise(14) + np.where(((x//96+y//96)%2)==0,
                     wave(x*96)*12 + wave(x*9)*7, wave(y*96)*12 + wave(y*9)*7)

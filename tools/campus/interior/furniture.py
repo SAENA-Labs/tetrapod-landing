@@ -105,17 +105,17 @@ def report(color='efede5'):
 def chest(w=.44,h=.633,d=.583,count=2):
     rodcolor='9c988e'
     box((0,.026,0),(w-.047,.051,d-.063),'252524','Polymer')
-    box((0,h/2+.018,0),(w,h-.04,d),'c5bfb1','Paint')
+    box((0,h/2+.018,0),(w,h-.04,d),'e5e8e7','Paint')
     span=(h-.068)/count
     for i in range(count):
         y=.047+span*(i+.5)
-        box((0,y,d/2+.003),(w-.016,span-.005,.019),'d1cabe','Paint')
+        box((0,y,d/2+.003),(w-.016,span-.005,.019),'f8f7f5','Paint')
         box((0,y+span/2-.018,d/2+.013),(w*.405,.022,.005),'645e56','Blackened')
         box((0,y+span/2-.012,d/2+.019),(w*.401,.010,.012),rodcolor,'Chrome')
 
 
 def chair(close=False,meeting=False):
-    dark='303235' if not meeting else '5a5048'
+    dark='d5d8da' if not meeting else '266273'
     n=12 if close else 7
     for i in range(5):
         with frame((0,0,0),yaw=i*m.tau/5+.14):
@@ -127,15 +127,15 @@ def chair(close=False,meeting=False):
     rod((0,.094,0),(0,.322,0),.036,'393b3d','Blackened',n)
     rod((0,.315,0),(0,.433,0),.024,'b8b8b6','Chrome',n)
     box((0,.411,0),(.19,.061,.318),'333638','Polymer')
-    slab((0,.441,0),(.452,.041,.421),.056,'1e2226','Polymer',.006 if close else 0.,2)
+    slab((0,.441,0),(.452,.041,.421),.056,'527077' if meeting else 'e0e3e5','Polymer',.006 if close else 0.,2)
     slab((0,.471,-.03),(.465,.065,.456),.071,dark,'Linen',.022 if close else 0.,2)
     curve([(0,.402,.079),(0,.418,.21),(0,.487,.264),
-           (0,.653,.255),(0,.756,.269)],.029,'292c2e','Polymer',3,6)
+           (0,.653,.255),(0,.756,.269)],.029,'395d64' if meeting else 'dbdfe1','Polymer',3,6)
     for s in (-1,1):
         x=s*.249
         beam((s*.151,.423,0),(x,.51,.05),.027,.041,'484a4b','Blackened')
-        box((x,.589,.048),(.029,.167,.041),'343638','Polymer')
-        slab((x,.667,.016),(.057,.022,.207),.021,'24282d','Polymer',n=1)
+        box((x,.589,.048),(.029,.167,.041),'365964' if meeting else 'd7d9da','Polymer')
+        slab((x,.667,.016),(.057,.022,.207),.021,'29454b' if meeting else 'b9bebe','Polymer',n=1)
     height=.492 if not meeting else .345
     # Bow the textile around the lumbar support. The rounded edge is traced
     # from the very same profile so the fabric ends inside the frame.
@@ -160,15 +160,15 @@ def chair(close=False,meeting=False):
                     face_idx=indices if face>0 else tuple(reversed(indices))
                     faces.append(face_idx)
                     uv.append([(v%(cols+1)/cols*4,v//(cols+1)/rows*4) for v in face_idx])
-            mesh(vertices,faces,'393d41' if not meeting else 'af9787','Linen',True,uv)
+            mesh(vertices,faces,'c7cbd1' if not meeting else '2b8391','Linen',True,uv)
         border=([upholstery(i/cols,0) for i in range(cols)]
                 +[upholstery(1,j/rows) for j in range(rows)]
                 +[upholstery(1-i/cols,1) for i in range(cols)]
                 +[upholstery(0,1-j/rows) for j in range(rows)])
         curve(border+[border[0]],.015,dark,'Polymer',2 if close else 1,9 if close else 6)
         if close:
-            slab((0,-.088,.019),(.32,.051,.014),.006,'292c31','Polymer')
-            box((0,-.116,.041),(.076,.114,.029),'303333','Polymer')
+            slab((0,-.088,.019),(.32,.051,.014),.006,'b5bbc1','Polymer')
+            box((0,-.116,.041),(.076,.114,.029),'dce1e6','Polymer')
             box((0,-.081,.057),(.035,.004,.003),'999891','Chrome')
 
 
@@ -229,18 +229,18 @@ def mouse():
 
 def table(size,hero=False):
     width,depth=size
-    slab((0,.721,0),(width,.048,depth),.016,'ecd1a8','Walnut',.004,3 if hero else 1)
+    slab((0,.721,0),(width,.048,depth),.016,'f7f9f9','Paint',.004,3 if hero else 1)
     # The grid allows small contact shadows from objects on the desktop.
-    quad((0,.74525,0),width-.014,depth-.014,'ecd1a8','Walnut',
+    quad((0,.74525,0),width-.014,depth-.014,'f7f9f9','Paint',
          ((-width+.014)*.5+.5,(-depth+.014)*.5+.5,(width-.014)*.5+.5,(depth-.014)*.5+.5),
          (52,22) if hero else (15,7),True)
     box((0,.641,-depth*.281),(width-.157,.092,.09),'53514e','Blackened')
     for s in (-1,1):
         x=s*(width*.5-.061)
-        box((x,.673,0),(.044,.041,depth-.091),'45474b','Blackened')
+        box((x,.673,0),(.044,.041,depth-.091),'cfd8da','Paint')
         for d in (-1,1):
             z=d*(depth*.5-.065)
-            box((x,.352,z),(.044,.683,.044),'454749','Blackened')
+            box((x,.352,z),(.044,.683,.044),'ccdbdd','Paint')
             rod((x,0,z),(x,.019,z),.019,'292a2b','Polymer',7)
 
 

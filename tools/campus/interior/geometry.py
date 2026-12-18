@@ -97,6 +97,7 @@ finishes = {
     "Linen": (.79, 0., "weave"), "Carpet": (.86, 0., "carpet"),
     "Terrazzo": (.32, .04, "terrazzo"), "Plant": (.47, 0.),
     "Skin": (.61, 0.), "Textile": (.79, 0.), "Glass": (.13, .06),
+    "Aqua": (.115, .14), "Frost": (.48, .055), "Broadloom": (.85, 0., "broadloom"),
     "Shirting": (.75, 0., "cotton"), "Hair": (.49, .015), "Leather": (.42, .04),
     "Silver": (.35, .65, "silver"), "Keyboard": (.58, .025, "keys"),
     "Rack": (.38, .38, "servers"), "Gasket": (.67, .08, "grate"),
@@ -132,13 +133,14 @@ def material(code):
     spec = finishes[code]
     mat = bpy.data.materials.new(code)
     mat.use_nodes = True
-    mat.use_backface_culling = code not in {"Plant", "Paper", "Glass", "Blueprint"}
+    mat.use_backface_culling = code not in {"Plant", "Paper", "Glass", "Aqua", "Frost", "Blueprint"}
     graph = mat.node_tree
     pbr = graph.nodes.get("Principled BSDF")
     pbr.inputs["Roughness"].default_value = spec[0]
     pbr.inputs["Metallic"].default_value = spec[1]
-    if code == "Glass":
-        pbr.inputs["Alpha"].default_value = .102
+    alpha = {"Glass": .102, "Aqua": .29, "Frost": .68}
+    if code in alpha:
+        pbr.inputs["Alpha"].default_value = alpha[code]
         mat.surface_render_method = 'BLENDED'
     vc = graph.nodes.new('ShaderNodeVertexColor')
     vc.layer_name = "Pigment"
@@ -204,7 +206,7 @@ def mesh(vertices, faces, colour, finish="Paint", smooth=False, uv=None, occlude
                 u, v = ((2, 1), (0, 2), (0, 1))[axis]
                 repeat=5. if group=='Shirting' else 1.
                 b.uv.append([(vertices[i][u]*repeat+.5, vertices[i][v]*repeat+.5) for i in f])
-    if occludes and group not in {"Glass", "Pulse", "Signal", "Warm", "Daylight", "Arctic", "Amber"}:
+    if occludes and group not in {"Glass", "Aqua", "Frost", "Pulse", "Signal", "Warm", "Daylight", "Arctic", "Amber"}:
         occupants.append((world, faces))
 
 
@@ -381,20 +383,20 @@ def occlusion(origin, normal, bvh):
     return 1. - .54 * value / len(SAMPLES)
 
 
-# A low sun through the west curtain wall. A disk of BVH queries gives soft
+# Morning sun through the west curtain wall. A disk of BVH queries gives soft
 # penumbrae. Vertex color carries only this diffuse term, leaving the moving
 # camera and view-dependent highlights to the Three.js environment.
-SUN = [V((-.938,.209+u*.014,-.276+w*.014)).normalized() for u,_,w in SAMPLES]
+SUN = [V((-.918,.31+u*.023,-.26+w*.023)).normalized() for u,_,w in SAMPLES]
 
 
-def sunset(origin, normal, bvh):
+def daylight(origin, normal, bvh):
     cosine = max(0., normal.dot(SUN[0]))
     if cosine == 0.:
-        return (.895,.932,.968)
+        return (.896,.926,.95)
     start = origin + .0032*normal
     visible = sum(bvh.ray_cast(start,ray,23.)[3] is None for ray in SUN)
     light = visible / len(SUN) * min(1., cosine*3.9)
-    return (.895+.233*light,.932+.128*light,.968+.018*light)
+    return (.896+.246*light,.926+.187*light,.95+.104*light)
 
 
 def native(p):
@@ -418,7 +420,7 @@ def commit(bvh, slot, b):
     geo.color_attributes.render_color_index = 0
     colors = np.ones((len(b.pts),4),dtype=np.float32)
     colors[:,:3] = np.asarray(b.inks,dtype=np.float32)
-    if key not in {"Glass", "LCD", "Code", "Pulse", "Signal", "Warm", "Daylight", "Arctic", "Amber"}:
+    if key not in {"Glass", "Aqua", "Frost", "LCD", "Code", "Pulse", "Signal", "Warm", "Daylight", "Arctic", "Amber"}:
         # The BVH, room and staff share one coordinate frame before pivots move.
         normals = np.empty(len(b.pts)*3,dtype=np.float32)
         geo.vertices.foreach_get("normal",normals)
@@ -427,7 +429,7 @@ def commit(bvh, slot, b):
             normal = V((u,w,-v))
             colors[i,:3] *= occlusion(b.pts[i],normal,bvh)
             if sun:
-                colors[i,:3] *= sunset(b.pts[i],normal,bvh)
+                colors[i,:3] *= daylight(b.pts[i],normal,bvh)
     np.clip(colors,0.,1.,out=colors)
     attrs.data.foreach_set("color_srgb",colors.ravel())
     geo.materials.append(material(key))

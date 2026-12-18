@@ -223,21 +223,23 @@ def rack_insert():
 
 
 def office_setup(scene,group):
-    scene.camera=camera(group,'01 Office',(-.072,1.595,7.523),(0,1.285,0),32.,5.6)
+    scene.camera=camera(group,'01 Atrium',(-1.35,2.65,8.95),(.17,3.06,-1.55),20.8,7.1)
     camera(group,'02 Over shoulder',(.206,1.42,1.977),(.017,1.29,0),60.,4.)
     camera(group,'03 Desk detail',(-.835,1.084,1.176),(-.296,.914,.026),47.,3.5)
     display()
-    light(group,'Late sun',(-10,2.27,-2.94),(0,0,0),2.84,'ffc18b',.032,'SUN')
-    light(group,'West window',(-8.06,1.946,.644),(-1,1.12,1),678,'ffdbb0',(10.,2.56))
-    light(group,'Sky fill',(0,2.051,-7.795),(0,1.,1.),759,'d7deff',(12.7,2.48))
-    light(group,'Bounce',(0,2.901,5.891),(0,.921,-.32),197,'ffe8cf',(6.,2.42))
-    for s in (-1,1):
-        for i,z in enumerate((-3.97,.416,5.494)):
-            x=2.826*s
-            light(group,'Desk pendant',(x,2.459,z),(x,.82,z-.001),45.,'ffdfb2',
-                  (2.438,.119))
+    light(group,'Morning sun',(-9.18,3.1,-2.6),(0,0,0),3.4,'ffefd8',.037,'SUN')
+    light(group,'West glazing',(-9.034,3.864,.62),(-1,1.4,1),1720,'e0edff',(14.5,5.8))
+    light(group,'North glazing',(0,3.564,-8.801),(0,1.,1.),1260,'d7e8fe',(14.7,5.57))
+    light(group,'Courtyard glazing',(9.052,3.43,1.),(3.15,1.7,-1.),1100,'e7f5ff',(12.8,5.29))
+    light(group,'Entry bounce',(-.51,4.02,8.966),(0,1.34,-.78),768,'fff8ef',(8.25,4.2))
+    light(group,'Atrium bounce',(0,6.861,2.42),(-.25,.77,1.48),688,'fbeedb',(4.35,6.42))
+    light(group,'Well',(-4.48,6.592,-2.17),(-4.48,3.5,-2.08),306,'ffdeb6',(3.48,3.48))
+    light(group,'Rotunda',(-4.48,3.104,-2.17),(-4.48,.05,-2.08),178,'ffe0bf',(3.31,3.28))
+    light(group,'Pantry',(-4.58,3.137,-6.198),(-4.58,.35,-6.567),168,'ffdcac',(3.89,1.93))
+    light(group,'Conference pendant',(5.075,2.495,-1.675),(5.075,.74,-1.668),131,'fff0d7',(2.89,.974))
+    light(group,'Gallery skylight',(5.118,6.955,-.781),(5.118,3.54,-.711),364,'f1f8ff',(4.28,3.96))
     light(group,'Task lamp',(.672,1.106,.092),(.434,.743,.356),3.2,'ffce90',(.106,.106))
-    light(group,'Coffee cup glow',(-.506,.829,.123),None,1.12,'ffc581',.055,'POINT')
+    light(group,'Desk lamp',(-.506,.829,.123),None,1.12,'ffc581',.055,'POINT')
     light(group,'Screen bounce',(0,1.29,.004),(.452,1.241,.855),4.9,'d5d9ff',(.68,.38))
 
 
