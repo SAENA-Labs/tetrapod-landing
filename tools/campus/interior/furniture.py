@@ -137,36 +137,35 @@ def chair(close=False,meeting=False):
         box((x,.589,.048),(.029,.167,.041),'343638','Polymer')
         slab((x,.667,.016),(.057,.022,.207),.021,'24282d','Polymer',n=1)
     height=.492 if not meeting else .345
-    # Form the lumbar curve around the chair back. Each part is double-sided.
+    # Bow the textile around the lumbar support. The rounded edge is traced
+    # from the very same profile so the fabric ends inside the frame.
     with frame((0,.551+height*.5,.208),pitch=.137):
-        level=15 if close else 7
+        cols=18 if close else 8
+        rows=12 if close else 6
+        def upholstery(g,f,face=0):
+            corner=max(0.,1.-min(f,1.-f)*9.)
+            width=.215+.009*sin(f*3.9)-.023*corner*corner
+            x=(2*g-1)*width
+            y=(f-.5)*height
+            z=.009*face-.039*(g*2-1)**2-.029*sin(pi*f)+.012*sin(m.tau*f)
+            return (x,y,z)
         for face in (-1,1):
-            vertices=[]
+            vertices=[upholstery(i/cols,j/rows,face) for j in range(rows+1) for i in range(cols+1)]
             faces=[]
             uv=[]
-            for j in range(5):
-                f=j*.25
-                for i in range(level+1):
-                    g=i/level
-                    x=(g-.5)*.447
-                    z=.018*face-.039*(g*2-1)**2-.022*sin(pi*f)
-                    vertices.append((x,(f-.5)*height,z))
-            for j in range(4):
-                for i in range(level):
-                    k=j*(level+1)+i
-                    indices=(k,k+1,k+2+level,k+1+level)
+            for j in range(rows):
+                for i in range(cols):
+                    k=j*(cols+1)+i
+                    indices=(k,k+1,k+2+cols,k+1+cols)
                     face_idx=indices if face>0 else tuple(reversed(indices))
                     faces.append(face_idx)
-                    uv.append([(v%(level+1)/level*5,v//(level+1)/4*6) for v in face_idx])
-            mesh(vertices,faces,'b5b1a9' if not meeting else 'af9787',
-                 'Gasket' if not meeting else 'Linen',True,uv)
-        for s in (-1,1):
-            x=s*.221
-            curve([(x,-height*.5,-.04),(x,-.07,-.059),(x,.09,-.058),(x,height*.5,-.039)],
-                  .014,dark,'Polymer',3 if close else 1,7)
-            y=s*height*.5
-            curve([(-.22,y,-.04),(-.10,y,-.011),(0,y,0),(.1,y,-.011),(.22,y,-.04)],
-                  .014,dark,'Polymer',2 if close else 1,7)
+                    uv.append([(v%(cols+1)/cols*4,v//(cols+1)/rows*4) for v in face_idx])
+            mesh(vertices,faces,'393d41' if not meeting else 'af9787','Linen',True,uv)
+        border=([upholstery(i/cols,0) for i in range(cols)]
+                +[upholstery(1,j/rows) for j in range(rows)]
+                +[upholstery(1-i/cols,1) for i in range(cols)]
+                +[upholstery(0,1-j/rows) for j in range(rows)])
+        curve(border+[border[0]],.015,dark,'Polymer',2 if close else 1,9 if close else 6)
         if close:
             slab((0,-.088,.019),(.32,.051,.014),.006,'292c31','Polymer')
             box((0,-.116,.041),(.076,.114,.029),'303333','Polymer')
@@ -205,12 +204,21 @@ def keyboard(hero):
     slab((0,.008,0),(w,.016,.149),.012,'d9d9d4','Polymer',.003,2)
     quad((0,.0166,0),w-.008,.142,'ffffff','Keyboard',floor=True)
     if hero:
-        for i in range(6):
-            # Raised rows preserve grazing highlights, the UV atlas supplies legends.
-            z=(i-2.5)*.0236
-            box((0,.018,z),(.401,.003,.022),'c5c7c6','Polymer')
-            quad((0,.0196,z),.401,.022,'ffffff','Keyboard',
-                 (0,i/6,1,(i+1)/6),floor=True)
+        # Match the printed legends in the generated UV atlas to each keycap.
+        for j,units in enumerate(([1]*16,[2]+[1]*12+[2],[2]+[1]*11+[2],
+                                  [2]+[1]*11+[2],[2]+[1]*10+[2],[2,2,2,6,2,2,2,2])):
+            step=1000/sum(units)
+            x=12
+            for unit in units:
+                u=(x+unit*step*.5)/1024
+                v=(39+61*j)/384
+                x+=unit*step
+                key=(unit*step-4)/1024*(w-.008)
+                cx,cz=(u-.5)*(w-.008),(v-.5)*.142
+                slab((cx,.019,cz),(key,.0048,.0208),.002,'dddcd8','Polymer',.0011,1)
+                du=(unit*step*.5-6)/1024
+                quad((cx,.0215,cz),key-.0025,.017,'ffffff','Keyboard',
+                     (u-du,v-.058,u+du,v+.058),floor=True)
 
 
 def mouse():
@@ -242,8 +250,8 @@ def workstation(index):
     with frame((0,0,.133)):
         table((w,d),hero)
     monitor(index,hero)
-    with frame((.181 if hero else -.056,.746,.457 if hero else .444),
-               yaw=.248 if hero else .014):
+    with frame((.222 if hero else -.056,.746,.445 if hero else .444),
+               yaw=.347 if hero else .014):
         keyboard(hero)
     with frame((.468 if hero else .184,.746,.399),yaw=.198 if hero else .005):
         mouse()

@@ -20,6 +20,9 @@ def fabric(name):
         tone += 6*wave(z*97) + noise(4) * np.maximum(0,wave(4*x))**4
     elif name == 'silver':
         tone = 239 + noise(3) + rng.normal(0, 5, (n,1))
+    elif name == 'cotton':
+        # 20 cm tile, fine twill with low-contrast warp and weft.
+        tone = 243 + 5*wave(x*93) + 4*wave(y*99) + 4*wave((x+y)*42) + noise(3)
     elif name == 'weave':
         tone = 217 + 12*wave(x*96) + 11*wave(y*96) + noise(7)
     elif name == 'carpet':

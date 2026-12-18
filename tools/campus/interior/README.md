@@ -23,7 +23,7 @@ The source helpers use right-handed Y-up coordinates, with the camera looking to
 | Office | The live display faces positive Z at (0, 1.29, 0). Its width is 0.68 m and height is 0.3825 m. |
 | Staff | `Staff01_Head`, `Staff01_ForearmL`, `Staff01_ForearmR` and corresponding nodes through 12 rotate about the base of the skull or elbow. 05 and 10 are standing. |
 | Hall | The open rack spans X ±0.243 m, Y 1.11 to 1.29 m and Z −0.675 to 0.015 m. The center of the equipment is (0, 1.2, −0.33). |
-| Visitor | The figure faces negative Z. `VisitorLegL`, `VisitorLegR`, `VisitorArmL`, `VisitorArmR` and `VisitorHead` rotate around the hip, shoulder and neck. The bag follows the right hand. |
+| Visitor | The figure faces negative Z. `VisitorLegL`, `VisitorLegR`, `VisitorArmL`, `VisitorArmR` and `VisitorHead` rotate around the hip, shoulder and neck. The website bends each trouser leg at the knee and ankle, 0.440 m and 0.856 m below the hip. The VisitorCase pivot sits inside the right hand at the grip. Keep the material-specific meshes sharing a pivot together. |
 
-Static parts are batched by surface response. Pigment and local ambient occlusion live in vertex color. Office vertices also carry soft visibility from a low western sun. Keep vertex colors enabled on replacement PBR materials. Surface maps are generated from seeded patterns, including carpet, wood, grilles, rack labels, keyboard and background screens.
+The close figures use separate hair, shirt, skin, leather and trim materials. Static parts are batched by surface response. Pigment and local ambient occlusion live in vertex color. Office vertices also carry soft visibility from a low western sun. Keep vertex colors enabled on replacement PBR materials. Surface maps are generated from seeded patterns, including carpet, wood, grilles, rack labels, keyboard and background screens.
 

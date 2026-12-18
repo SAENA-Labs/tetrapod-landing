@@ -96,7 +96,8 @@ finishes = {
     "Walnut": (.43, .015, "oak"), "Acoustic": (.88, 0., "felt"),
     "Linen": (.79, 0., "weave"), "Carpet": (.86, 0., "carpet"),
     "Terrazzo": (.32, .04, "terrazzo"), "Plant": (.47, 0.),
-    "Skin": (.58, 0.), "Textile": (.72, 0.), "Glass": (.13, .06),
+    "Skin": (.61, 0.), "Textile": (.79, 0.), "Glass": (.13, .06),
+    "Shirting": (.75, 0., "cotton"), "Hair": (.49, .015), "Leather": (.42, .04),
     "Silver": (.35, .65, "silver"), "Keyboard": (.58, .025, "keys"),
     "Rack": (.38, .38, "servers"), "Gasket": (.67, .08, "grate"),
     "LCD": (.24, .1, "displays", .54), "Book": (.62, .01, "page"),
@@ -171,8 +172,12 @@ class Batch:
 
 
 def mesh(vertices, faces, colour, finish="Paint", smooth=False, uv=None, occludes=True):
-    # Moving staff parts use a single material each to stay at one draw call.
-    group = "Skin" if moving else finish
+    # Keep distant moving heads and sleeves at one draw call per pivot.
+    # Separate the close figures' skin, cloth, hair, leather and hardware.
+    close=moving.startswith(("Visitor","Staff01_"))
+    group = "Skin" if moving and not close else finish
+    if group=="Textile" and (moving.startswith("Staff01_") or moving.startswith("VisitorArm")):
+        group="Shirting"
     key = (moving, group)
     if key not in batches:
         batches[key] = Batch()
@@ -197,7 +202,8 @@ def mesh(vertices, faces, colour, finish="Paint", smooth=False, uv=None, occlude
                 a, d, e = (V(vertices[i]) for i in f[:3])
                 axis = max(enumerate(map(abs, (d-a).cross(e-a))), key=lambda item: item[1])[0]
                 u, v = ((2, 1), (0, 2), (0, 1))[axis]
-                b.uv.append([(vertices[i][u]+.5, vertices[i][v]+.5) for i in f])
+                repeat=5. if group=='Shirting' else 1.
+                b.uv.append([(vertices[i][u]*repeat+.5, vertices[i][v]*repeat+.5) for i in f])
     if occludes and group not in {"Glass", "Pulse", "Signal", "Warm", "Daylight", "Arctic", "Amber"}:
         occupants.append((world, faces))
 
@@ -372,7 +378,7 @@ def occlusion(origin, normal, bvh):
         distance = bvh.ray_cast(ray_start, x*u+y*v+z*w, .63)[3]
         if distance is not None:
             value += .74/(1.+12.5*distance) + .26*max(0., 1.-distance/.63)
-    return 1. - .48 * value / len(SAMPLES)
+    return 1. - .54 * value / len(SAMPLES)
 
 
 # A low sun through the west curtain wall. A disk of BVH queries gives soft
@@ -388,7 +394,7 @@ def sunset(origin, normal, bvh):
     start = origin + .0032*normal
     visible = sum(bvh.ray_cast(start,ray,23.)[3] is None for ray in SUN)
     light = visible / len(SUN) * min(1., cosine*3.9)
-    return (.895+.278*light,.932+.141*light,.968+.018*light)
+    return (.895+.233*light,.932+.128*light,.968+.018*light)
 
 
 def native(p):

@@ -4,6 +4,123 @@ import { makeAxScreen } from "../screen";
 import type { CampusFrame, Shot } from "./camera";
 import { sunVector } from "./district";
 
+// The exported leg is one continuous trouser surface. Bind each vertex to
+// the thigh, shin and shoe by its rest height below the hip. The same moved
+// positions drive the depth pass and the color pass.
+function bindLeg(mesh: T.Mesh) {
+  const position = mesh.geometry.getAttribute("position");
+  const normal = mesh.geometry.getAttribute("normal");
+  const rest = position.clone();
+  const normals = normal.clone();
+  const upper = .44, lower = .416;
+  const weights = Array.from({length:position.count},(_,i)=>{
+    const y = -position.getY(i);
+    const knee = smooth(upper-.071,upper+.074,y);
+    const foot = smooth(.766,.865,y);
+    return [1-knee,knee-foot,foot];
+  });
+  mesh.frustumCulled = false;
+  return (travel:number, lift:number, pitch:number, drop:number) => {
+    const down = upper+lower-drop-lift;
+    const distance = Math.hypot(travel,down);
+    const a = Math.atan2(travel,down) + Math.acos(T.MathUtils.clamp(
+      (upper*upper+distance*distance-lower*lower)/(2*upper*distance),-1,1));
+    const b = Math.atan2(travel-upper*Math.sin(a),down-upper*Math.cos(a));
+    const ca = Math.cos(a), cb = Math.cos(b), cf = Math.cos(pitch);
+    const sa = Math.sin(a), sb = Math.sin(b), sf = Math.sin(pitch);
+    for (let i=0;i<position.count;i++) {
+      const [thigh,shin,shoe] = weights[i];
+      const c = thigh*ca+shin*cb+shoe*cf;
+      const s = thigh*sa+shin*sb+shoe*sf;
+      const y = rest.getY(i), z = rest.getZ(i);
+      const ny = normals.getY(i), nz = normals.getZ(i);
+      position.setXYZ(i,rest.getX(i),c*y-s*z+shin*upper*(cb-ca)+shoe*((upper+lower)*cf-down),
+        s*y+c*z+shin*upper*(sb-sa)+shoe*((upper+lower)*sf-travel));
+      normal.setXYZ(i,normals.getX(i),c*ny-s*nz,s*ny+c*nz);
+    }
+    position.needsUpdate = normal.needsUpdate = true;
+  };
+}
+
+// Contact locations are fixed in street coordinates through each stance.
+// The first and last swings are half steps so both feet meet at rest.
+function footfall(left:boolean, phase:number) {
+  const start = (left ? -1:0)+2*Math.floor((phase+(left ? 1.5:.5))/2);
+  const from = Math.max(0,start), to = Math.min(4,start+2);
+  const f = from===to ? 1:T.MathUtils.clamp((phase-Math.max(0,start+.5)) /
+    (Math.min(4,start+1.5)-Math.max(0,start+.5)),0,1);
+  const lift = Math.sin(f*Math.PI)**2;
+  return {
+    travel:(lerp(from,to,smooth(0,1,f))-phase)*Math.hypot(.716,2.32)/4,
+    lift:.092*lift,
+    pitch:-.234*lift*Math.cos(Math.PI*f),
+  };
+}
+
+function pedestrian(visitor:T.Group) {
+  const legs: { left:boolean; move:ReturnType<typeof bindLeg> }[] = [];
+  const arms: { part:T.Object3D; left:boolean }[] = [];
+  const head:T.Object3D[] = [], bag:T.Object3D[] = [];
+  visitor.traverse(part=>{
+    if (!(part instanceof T.Mesh)) return;
+    part.castShadow = part.receiveShadow = true;
+    if (part.name.startsWith("VisitorLeg")) {
+      legs.push({left:part.name.startsWith("VisitorLegL"),move:bindLeg(part)});
+    } else if (part.name.startsWith("VisitorArm")) {
+      arms.push({part,left:part.name.startsWith("VisitorArmL")});
+    } else if (part.name.startsWith("VisitorCase")) bag.push(part);
+    else if (part.name.startsWith("VisitorHead")) head.push(part);
+  });
+  const shoulder = arms.find(arm=>!arm.left)?.part.position;
+  const handle = bag[0]?.position.clone();
+  const axis = new T.Vector3(1,0,0);
+  let last = -1;
+  return (step:number) => {
+    if (last===step) return;
+    last=step;
+    const phase = 4*step;
+    const l = footfall(true,phase), r = footfall(false,phase);
+    const drop = .006+.057*Math.sin(phase*Math.PI)**2;
+    const swing = (l.travel-r.travel)/.607;
+    visitor.position.set(-4.172+.716*step,.083-drop,19.81-2.32*step);
+    visitor.rotation.y = -Math.atan2(.716,2.32);
+    for (const leg of legs) {
+      const {travel,lift,pitch} = leg.left ? l:r;
+      leg.move(travel,lift,pitch,drop);
+    }
+    const carry = .132*swing;
+    for (const {part,left} of arms) part.rotation.x = left ? -.257*swing:carry;
+    for (const part of head) {
+      part.rotation.y = .038*swing-.102*smooth(.63,1,step);
+      part.rotation.x = drop*.25;
+    }
+    if (handle && shoulder) {
+      for (const part of bag) {
+        part.position.copy(handle).sub(shoulder).applyAxisAngle(axis,carry).add(shoulder);
+        part.rotation.x = .31*carry-.045*(l.lift-r.lift)/.092;
+      }
+    }
+  };
+}
+
+function keyShadow(light:T.DirectionalLight | T.SpotLight, size:number, far:number) {
+  light.castShadow = true;
+  light.shadow.mapSize.set(size,size);
+  light.shadow.camera.near = .25;
+  light.shadow.camera.far = far;
+  light.shadow.camera.updateProjectionMatrix();
+  light.shadow.bias = -.00018;
+  light.shadow.normalBias = .005;
+  light.shadow.radius = 2.8;
+}
+
+function roomShadows(room:T.Group) {
+  room.traverse(part=>{
+    if (!(part instanceof T.Mesh) || /Glass|Warm|Daylight|Pulse|Signal|Arctic|LCD/.test(part.name)) return;
+    part.castShadow = part.receiveShadow = true;
+  });
+}
+
 export function facade(scene: T.Scene, tower: T.Group, visitor: T.Group) {
   scene.add(tower,visitor);
   scene.fog = new T.FogExp2(0xc6b6bb,.00104);
@@ -12,11 +129,15 @@ export function facade(scene: T.Scene, tower: T.Group, visitor: T.Group) {
   const solar = attach(scene,new T.DirectionalLight(0xffc188,3.46));
   solar.position.copy(sunVector);
   attach(scene,new T.DirectionalLight(0xebe8ff,.56),[.72,.53,.68]);
-  attach(scene,new T.PointLight(0xffc589,72,15,2),[0,3.62,16]);
+  tower.traverse(part=>{ if (part instanceof T.Mesh) part.receiveShadow=true; });
+  const lobby = attach(scene,new T.SpotLight(0xffcc9a,84,14,1.05,.64,2),[-.34,4.21,15.6]);
+  attach(scene,lobby.target,[-3.8,.61,18.5]);
+  keyShadow(lobby,1024,16);
+  const walk = pedestrian(visitor);
   glow(scene,[0,6.61,13.4],20,10.1,0xffaa55,.161);
   glow(scene,[0,65.59,9.77],4.21,3.59,0xffb069,.17);
   const light = attach(scene,new T.PointLight(0xffbc7d,6.4,7.9,2),[-4.14,2.94,19.73]);
-  const shadow = attach(scene,new T.Mesh(new T.PlaneGeometry(1.07,2.61),new T.ShaderMaterial({
+  const shadow = attach(scene,new T.Mesh(new T.PlaneGeometry(.87,1.33),new T.ShaderMaterial({
     transparent: true,depthWrite:false,
     vertexShader:`
       varying vec2 st;
@@ -26,30 +147,18 @@ export function facade(scene: T.Scene, tower: T.Group, visitor: T.Group) {
       }`,
     fragmentShader:`
       varying vec2 st;
-      void main(){gl_FragColor=vec4(.019,.014,.027,.66*exp(-3.7*dot(st,st)));}
+      void main(){gl_FragColor=vec4(.019,.014,.027,.54*exp(-3.7*dot(st,st)));}
     `,
   })));
   shadow.rotation.x = -Math.PI/2;
   shadow.rotation.z = .239;
-  const pivots: { part: T.Object3D; side: number; arm:boolean }[] = [];
-  visitor.traverse(part => {
-    const label = /^Visitor(Leg|Arm)(L|R)/.exec(part.name);
-    if (label) pivots.push({part,side:label[2]==="L" ? 1:-1,arm:label[1]==="Arm"});
-  });
   return ({p,t}: Shot) => {
-    // The ground-relative stride is reversible with the camera path.
-    const step = smooth(-1.263,-.742,p);
-    const wave = Math.sin(step*17.42);
-    const gait = wave * Math.sin(step*Math.PI);
     visitor.visible = shadow.visible = p > -1.54 && p < .62;
-    visitor.position.set(-4.172+.716*step,.095+.021*gait*gait,19.81-2.32*step);
-    visitor.rotation.y = -.296+.017*gait;
+    if (!visitor.visible) return;
+    walk(smooth(-1.263,-.742,p));
     shadow.position.copy(visitor.position);
-    shadow.position.y=.088;
-    shadow.position.z+=.24;
-    for (const {part,side,arm} of pivots) {
-      part.rotation.x = side*gait*(arm ? (side>0 ? -.156:-.12):.249);
-    }
+    shadow.position.y=.086;
+    shadow.position.z+=.021;
     light.intensity=6.4+.052*Math.sin(1.58*t);
   };
 }
@@ -88,12 +197,25 @@ function workstation(scene: T.Scene) {
 
 export function studioOffice(scene: T.Scene, office: T.Group) {
   scene.add(office);
-  scene.environmentIntensity = 1.1;
-  attach(scene,new T.HemisphereLight(0xe3e7ff,0x9b7d69,1.59));
-  attach(scene,new T.DirectionalLight(0xffc892,1.86),[-.938,.209,-.276]);
-  attach(scene,new T.DirectionalLight(0xc7d3fd,.61),[2,3,4]);
-  attach(scene,new T.PointLight(0xffdcaf,6.39,7.2,2),[2.41,2.82,1.39]);
-  attach(scene,new T.PointLight(0xffe1c7,6.71,8.4,2),[-2.44,2.76,2.25]);
+  roomShadows(office);
+  scene.environmentIntensity = .97;
+  attach(scene,new T.HemisphereLight(0xe1e8ff,0xa98972,1.21));
+  // Match the broad penumbra baked through the west glazing in Blender.
+  const west = attach(scene,new T.DirectionalLight(0xffc88e,2.41),[-12.19,3.86,-3.59]);
+  attach(scene,west.target,[0,1.14,0]);
+  const camera = west.shadow.camera;
+  camera.left=-8.6;
+  camera.right=8.6;
+  camera.top=4.2;
+  camera.bottom=-4.2;
+  keyShadow(west,2048,26);
+  attach(scene,new T.DirectionalLight(0xc3d7ff,.67),[1,1.4,-3]);
+  for (const side of [-1,1]) {
+    attach(scene,new T.PointLight(0xffdfb3,5.5,6.45,2),[side*2.826,2.43,.416]);
+  }
+  attach(scene,new T.PointLight(0xffc181,.125,.88,2),[-.535,.855,.11]);
+  const task = attach(scene,new T.SpotLight(0xffdcaa,.43,1.24,1.04,.87,2),[.66,1.092,.105]);
+  attach(scene,task.target,[.45,.744,.27]);
   gloss(scene);
   const screen = workstation(scene);
   const staff: { part:T.Object3D; id:number; role:string; base:T.Euler }[] = [];
@@ -120,17 +242,20 @@ export function studioOffice(scene: T.Scene, office: T.Group) {
       air.position.set(.113*Math.sin(.23*t),.107*Math.sin(.174*t),0);
       for (const {part,role,id,base} of staff) {
         const phase = id*3.21;
-        const work = .5+.5*Math.sin(.98*t+phase);
+        const work = smooth(-.46,.23,Math.sin((.72+id*.035)*t+phase));
+        const consulting = id===5 || id===10 || (id===2 && role==="ForearmR");
         if (role === "Head") {
-          const look = Math.sin(.973*t+phase)+.53*Math.cos(1.74*t-phase);
+          const look = Math.sin((.37+id*.034)*t+phase)+.41*Math.cos(.96*t-phase);
           part.rotation.y = base.y + look*(id===1 ? .034:.077);
-          part.rotation.x = base.x + Math.sin(.79*t+phase)*.045 + (work-.5)*.023;
+          part.rotation.x = base.x + Math.sin(.63*t+phase)*.016 - (1-work)*(consulting ? .051:.066);
           part.rotation.z = base.z + .011*Math.sin(1.36*t-phase);
         } else {
           const sign = role==="ForearmR" ? -1:1;
-          const stroke = Math.sin((14+id*.231)*t+sign*2.37+phase);
-          part.rotation.x = base.x + (stroke*.014+.008)*work;
-          part.rotation.y = base.y + .017*Math.sin(t*1.68+sign+phase);
+          const mouse = sign===-1 && [3,6,8,11,12].includes(id);
+          const stroke = Math.max(0,Math.sin((14+id*.32)*t+sign*2.37+phase))**3;
+          part.rotation.x = base.x + (consulting ? .006*Math.sin(.824*t+phase)
+            : mouse ? .003 : (.013-.012*stroke)*work);
+          part.rotation.y = base.y + (mouse ? .039:.009)*Math.sin(t*1.38+sign+phase)*work;
         }
       }
       screen.update(p,language);
@@ -148,13 +273,16 @@ function gloss(scene: T.Scene) {
 export function dataHall(scene: T.Scene,room: T.Group) {
   scene.add(room);
   scene.background = new T.Color(0x090c18);
-  scene.environmentIntensity = .84;
-  scene.fog = new T.FogExp2(0x16233e,.023);
-  attach(scene,new T.HemisphereLight(0xd9e6ff,0x6e6582,1.48));
-  attach(scene,new T.DirectionalLight(0xebeeff,1.47),[-1,4,2]);
-  attach(scene,new T.DirectionalLight(0xbfd6ff,.83),[1.5,.67,-1]);
-  attach(scene,new T.PointLight(0xc2d6ff,5.33,7.96,2),[.48,2.59,1.44]);
-  attach(scene,new T.PointLight(0xa3c3ff,5.04,6.87,2),[-.61,2.64,5.09]);
+  roomShadows(room);
+  scene.environmentIntensity = .81;
+  scene.fog = new T.FogExp2(0x15243a,.031);
+  attach(scene,new T.HemisphereLight(0xd9e6ff,0x636b87,1.1));
+  attach(scene,new T.DirectionalLight(0xd6e3ff,.91),[1.5,.97,-1]);
+  const aisle = attach(scene,new T.SpotLight(0xe4efff,12.8,6.9,1.11,.68,2),[-.53,2.81,1.65]);
+  attach(scene,aisle.target,[.14,.94,.17]);
+  keyShadow(aisle,1024,7);
+  attach(scene,new T.PointLight(0xc8dcff,4.1,6.2,2),[.83,2.68,2.89]);
+  attach(scene,new T.PointLight(0xc3d0ff,5.1,6.7,2),[-.84,2.69,5.23]);
   const marker = attach(scene,new T.PointLight(0x935eff,.41,1.97,2),[-.46,1.43,.47]);
   const indicators = new Set<T.MeshStandardMaterial>();
   room.traverse(part=>{
