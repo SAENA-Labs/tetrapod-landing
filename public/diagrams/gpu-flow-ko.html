@@ -147,6 +147,61 @@ body{font-family:var(--sc-font-sans);min-height:100vh;display:flex;justify-conte
 body.sc-embed{padding:12px;min-height:0}.sc-embed .sc-head,.sc-embed .sc-bar,.sc-embed .sc-status,.sc-embed .sc-evidence,.sc-embed .sc-grip{display:none}
 @media (max-width:760px){.sc-panel{position:static;width:auto;max-height:none;margin:10px 0 0;box-shadow:none}}
 @media (max-width:640px){body{padding:28px 16px}.sc-search{width:110px}}
+/* tetrapod-flow-style */
+
+body.flow-inline{padding:10px clamp(8px,2vw,16px) 12px}
+.flow-inline .sc-head{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;max-width:none;margin:0 0 8px
+}
+.flow-inline .sc-eyebrow{font-size:9.5px;letter-spacing:.1em;margin:0}
+.flow-inline .sc-title{font-size:clamp(18px,3.5vw,23px);line-height:1.12}
+.flow-inline .sc-subtitle{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip-path:inset(50%);white-space:nowrap
+}
+.flow-inline .sc-bar{gap:4px;margin-bottom:8px}
+.flow-inline .sc-bar :is(.sc-btn,.sc-search){
+  letter-spacing:0;min-height:28px;min-width:28px;padding:6px clamp(5px,1vw,9px)
+}
+.flow-inline .sc-search{width:clamp(92px,21vw,136px)}
+.flow-inline .sc-stage:not(.is-sized)>.sc-svg{max-height:var(--flow-room,60vh)}
+.flow-inline .sc-menu-list{z-index:8}
+.flow-inline.sc-embed .sc-head{display:none}
+.sc-stage[data-flow-paused] *{animation-play-state:paused!important}
+.sc-stage[data-flow-tour]{touch-action:pan-y pinch-zoom}
+.sc-stage[data-flow-tour="path"] .e-token{display:none!important}
+.sc-stage[data-flow-tour="path"] .is-hit .n-box{stroke-width:3;fill:var(--sc-accent-tint)}
+.sc-panel.flow-route:not([hidden]){
+  position:absolute;inset:10px auto auto 10px;display:flex;flex-direction:column;
+  width:clamp(222px,40%,296px);max-height:calc(100% - 20px);margin:0;overflow:hidden
+}
+.flow-route .sc-p-head{padding:12px 12px 10px}
+.flow-route .sc-j-controls{gap:4px;padding:8px;align-items:stretch}
+.flow-route .sc-j-controls button{
+  flex:auto;padding:8px 3px;white-space:nowrap;text-align:center;
+  font-family:var(--sc-font-sans);font-size:12px;min-width:25px
+}
+.flow-route .sc-j-controls .is-primary,.flow-route .sc-p-eyebrow{color:var(--sc-ink)}
+.flow-route .sc-j-steps{overflow:auto;min-height:0;scrollbar-width:thin}
+.flow-route .sc-j-steps button.is-current{box-shadow:inset 2px 0 var(--sc-accent)}
+.flow-route button:focus-visible{outline:2px solid var(--sc-ink);outline-offset:-2px}
+@media (max-width:579px){
+  .sc-panel.flow-route:not([hidden]){--flow-strip:1;inset:4px 4px auto;width:auto}
+  .flow-route .sc-p-head{padding:9px 36px 6px 10px;display:flex;align-items:center;gap:12px}
+  .flow-route .sc-p-head h3{display:none}
+  .flow-route .sc-p-eyebrow,.flow-route .sc-p-count{margin:0}
+  .flow-route .sc-p-x{right:2px;top:0;padding:2px 8px}
+  .flow-route .sc-j-controls{padding:5px 6px}
+  .flow-route .sc-j-steps{display:flex;padding:4px 5px;gap:4px}
+  .flow-route .sc-j-steps li{flex:none;min-width:106px}
+  .flow-route .sc-j-steps button{white-space:nowrap;padding:4px 7px;column-gap:5px}
+}
+@media (prefers-reduced-motion: reduce){
+  .sc-panel.flow-route{animation:none}
+  .sc-node,.sc-edge{transition:none}
+}
+
+/* /tetrapod-flow-style */
 @media print{.sc-bar,.sc-status,.sc-grip{display:none}body{padding:0}}
 </style>
 <style id="sc-diagram-css">
@@ -537,7 +592,7 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
     get(k) { try { return localStorage.getItem('seecode:' + k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem('seecode:' + k, v); } catch (e) { /* storage unavailable */ } },
   };
-  const say = (msg) => { if (status) status.textContent = msg || ''; };
+  const say = (msg) => { if (status && !stage.hasAttribute('data-flow-tour')) status.textContent = msg || ''; };
   const params = new URLSearchParams(location.search);
   if (params.get('embed')) document.body.classList.add('sc-embed');
   const meta = (() => { try { return JSON.parse(($('#sc-meta') || {}).textContent || '{}'); } catch (e) { return {}; } })();
@@ -567,7 +622,7 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
   const hasMotion = svg.hasAttribute('data-sc-motion');
   const liveBtn = $('[data-sc-action="live"]');
   const replayBtn = $('[data-sc-action="replay"]');
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const forcedStill = ['static', 'still', 'end'].includes(params.get('motion') || '');
   let live = hasMotion && !forcedStill && store.get('live') !== 'off';
   // interactive overlays (hover comets, journey) animate unless reduced motion or Still
@@ -784,9 +839,11 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
     const x1 = Math.max(...boxes.map((b) => b.x + b.width)), y1 = Math.max(...boxes.map((b) => b.y + b.height));
     const px = ox + ((x0 + x1) / 2 - vb.x) * s, py = oy + ((y0 + y1) / 2 - vb.y) * s;
     const bw = (x1 - x0) * s + 48, bh = (y1 - y0) * s + 48;
-    const docked = panel && !panel.hidden && stage.clientWidth > 760;
+    const strip = journey && getComputedStyle(panel).getPropertyValue('--flow-strip') === '1';
+    const docked = panel && !panel.hidden && (journey ? !strip : stage.clientWidth > 760);
     const left = docked ? panel.offsetLeft + panel.offsetWidth + 16 : 16;
-    const right = stage.clientWidth - 16, top = 16, bottom = stage.clientHeight - 16;
+    const top = strip ? panel.offsetTop + panel.offsetHeight + 10 : 16;
+    const right = stage.clientWidth - 16, bottom = stage.clientHeight - 16;
     z = Math.max(minScale, Math.min(maxScale, Math.min((right - left) / bw, (bottom - top) / bh)));
     tx = (left + right) / 2 - offX() - z * px;
     ty = (top + bottom) / 2 - offY() - z * py;
@@ -836,7 +893,8 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
     if (!panel) return;
     panel.innerHTML = html;
     panel.hidden = false;
-    stage.style.minHeight = `${panel.offsetHeight + 32}px`;
+    panel.classList.toggle('flow-route', !!journey);
+    stage.style.minHeight = journey ? '' : `${panel.offsetHeight + 32}px`;
   }
   function closePanel() {
     if (!panel) return;
@@ -883,7 +941,7 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
       ev.stopPropagation();
       if (pick) return pickNode(id);
       if (ev.shiftKey && focus && focus !== id) return startJourney(focus, id);
-      if (journey) return;
+      if (journey && !journey.guided) return;
       setFocus(focus === id ? null : id);
     });
     n.addEventListener('keydown', (ev) => {
@@ -983,28 +1041,28 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
   }
 
   // ---- route journey -------------------------------------------------------
-  const DWELL = 1100;
-  function startJourney(a, b) {
+  const DWELL = 3300;
+  function startJourney(a, b, guided = false) {
     const r = route(a, b);
     focus = null;
     clearOverlay();
-    if (!r) { say(`No route from ${label(a)} to ${label(b)}.`); return; }
-    journey = { ...r, index: -1, playing: false, timer: null };
+    if (!r) { say(`${label(a)}에서 ${label(b)}까지 연결된 경로가 없습니다.`); return; }
+    journey = { ...r, guided, index: -1, playing: false, timer: null };
     light(new Set(r.ids), new Set(r.edges.map((e) => e.id)));
     openPanel(`
-      <header class="sc-p-head"><p class="sc-p-eyebrow">Route journey${r.directed ? '' : ' · ignoring direction'}</p><button class="sc-p-x" data-act="close" aria-label="Close">×</button>
-        <h3>${esc(label(a))} → ${esc(label(b))}</h3><p class="sc-p-count">${r.ids.length} stops · ${r.edges.length} hop${r.edges.length === 1 ? '' : 's'}</p></header>
+      <header class="sc-p-head"><p class="sc-p-eyebrow">경로 안내${r.directed ? '' : ' · 방향 무관'}</p><button class="sc-p-x" data-act="close" aria-label="경로 닫기">×</button>
+        <h3>${esc(label(a))} → ${esc(label(b))}</h3><p class="sc-p-count">${r.ids.length}단계 · 연결 ${r.edges.length}개</p></header>
       <div class="sc-j-controls">
-        <button data-act="play" class="is-primary">▶ Play</button><button data-act="prev" aria-label="Previous stop">◀</button>
-        <button data-act="next" aria-label="Next stop">▶</button><button data-act="overview">Overview</button></div>
-      <ol class="sc-j-steps">${r.ids.map((id, i) => `<li><button data-i="${i}"><span>${i + 1}</span><b>${esc(label(id))}</b>${i ? `<small>${esc(r.edges[i - 1].label || 'via ' + (EDGE_NAMES[r.edges[i - 1].kind] || 'flow').toLowerCase())}</small>` : '<small>start</small>'}</button></li>`).join('')}</ol>`);
+        <button data-act="play" class="is-primary">▶ 재생</button><button data-act="prev" aria-label="이전 단계">◀</button>
+        <button data-act="next" aria-label="다음 단계">▶</button><button data-act="overview">전체 경로</button></div>
+      <ol class="sc-j-steps">${r.ids.map((id, i) => `<li><button data-i="${i}"><span>${i + 1}</span><b>${esc(label(id))}</b>${i ? `<small>${esc(r.edges[i - 1].label || ({ primary: '주 경로', async: '비동기', return: '회신' }[r.edges[i - 1].kind] || '연결'))}</small>` : '<small>시작</small>'}</button></li>`).join('')}</ol>`);
     panel.querySelector('[data-act="close"]').addEventListener('click', () => { stopJourney(); clearLit(); resetView(); say(''); history.replaceState(null, '', location.pathname + location.search); });
     panel.querySelector('[data-act="play"]').addEventListener('click', togglePlay);
     panel.querySelector('[data-act="prev"]').addEventListener('click', () => journeyStep(journey.index - 1, { stop: true }));
     panel.querySelector('[data-act="next"]').addEventListener('click', () => journeyStep(journey.index + 1, { stop: true }));
     panel.querySelector('[data-act="overview"]').addEventListener('click', journeyOverview);
     panel.querySelectorAll('.sc-j-steps button').forEach((b) => b.addEventListener('click', () => journeyStep(Number(b.getAttribute('data-i')), { stop: true })));
-    history.replaceState(null, '', `#route=${encodeURIComponent(a)},${encodeURIComponent(b)}`);
+    if (!guided) history.replaceState(null, '', `#route=${encodeURIComponent(a)},${encodeURIComponent(b)}`);
     journeyOverview();
     r.edges.forEach((e, i) => comet(e, `c-reach${animated() ? '' : ' is-static'}`, i * 160));
   }
@@ -1014,7 +1072,7 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
     journey.index = -1;
     paintJourney();
     frame(journey.ids, { maxScale: 1.5, minScale: 0.5, edgeIds: journey.edges.map((e) => e.id) });
-    say(`Route: ${journey.ids.map(label).join(' → ')}. Press Play or → to walk it.`);
+    say(`${journey.ids.map(label).join(' → ')}. 재생 또는 오른쪽 방향키로 경로를 따라가세요.`);
   }
   function paintJourney() {
     const { ids, edges: es, index } = journey;
@@ -1024,10 +1082,10 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
     panel.querySelectorAll('.sc-j-steps button').forEach((b, i) => {
       b.classList.toggle('is-current', i === index);
       b.classList.toggle('is-past', index >= 0 && i < index);
-      if (i === index) b.scrollIntoView({ block: 'nearest' });
+      if (i === index) { b.setAttribute('aria-current', 'step'); showRouteStop(b); } else b.removeAttribute('aria-current');
     });
     const play = panel.querySelector('[data-act="play"]');
-    if (play) play.textContent = journey.playing ? '❚❚ Pause' : index >= ids.length - 1 ? '↻ Replay' : '▶ Play';
+    if (play) play.textContent = journey.playing ? '❚❚ 일시정지' : index >= ids.length - 1 ? '↻ 다시 재생' : '▶ 재생';
     panel.querySelector('[data-act="prev"]').disabled = index <= 0;
     panel.querySelector('[data-act="next"]').disabled = index >= ids.length - 1;
   }
@@ -1040,8 +1098,8 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
     const j = journey.index;
     if (j > 0) { comet(journey.edges[j - 1], `c-journey${animated() ? '' : ' is-static'}`); token(journey.edges[j - 1]); }
     frame(journey.ids.slice(Math.max(0, j - 1), j + 2), { maxScale: 1.65, minScale: 0.8, edgeIds: journey.edges.slice(Math.max(0, j - 1), j + 1).map((e) => e.id) });
-    const via = j > 0 ? ` (${journey.edges[j - 1].label || 'next hop'})` : '';
-    say(`Stop ${j + 1} of ${journey.ids.length}: ${label(journey.ids[j])}${via}.`);
+    const via = j > 0 ? ` (${journey.edges[j - 1].label || '다음 단계'})` : '';
+    say(`${journey.ids.length}단계 중 ${j + 1}번째 · ${label(journey.ids[j])}${via}`);
   }
   function togglePlay() {
     if (!journey) return;
@@ -1052,7 +1110,7 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
     else paintJourney();
     const tick = () => {
       if (!journey || !journey.playing) return;
-      if (journey.index >= journey.ids.length - 1) { journey.playing = false; paintJourney(); say(`Journey complete: ${journey.ids.map(label).join(' → ')}.`); return; }
+      if (journey.index >= journey.ids.length - 1) { journey.playing = false; paintJourney(); say(`경로 안내 완료 · ${journey.ids.map(label).join(' → ')}`); return; }
       journeyStep(journey.index + 1);
       journey.timer = setTimeout(tick, DWELL);
     };
@@ -1079,13 +1137,13 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
     pathBtn && pathBtn.setAttribute('aria-pressed', String(!!on));
     stage.classList.toggle('is-picking', !!on);
     svg.querySelectorAll('.is-hit').forEach((x) => x.classList.remove('is-hit'));
-    if (on) { setFocus(null, { silent: true }); stopJourney(); say('Path: click the start node.'); }
+    if (on) { setFocus(null, { silent: true }); stopJourney(); say('출발 지점을 선택하세요.'); }
   }
   function pickNode(id) {
     if (!pick.start) {
       pick.start = id;
       nodeEls.get(id).classList.add('is-hit');
-      say(`Path from ${label(id)}: now click the end node.`);
+      say(`출발 지점은 ${label(id)}입니다. 도착 지점을 선택하세요.`);
       return;
     }
     const a = pick.start;
@@ -1198,7 +1256,7 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
     applyView();
   }
   stage.addEventListener('wheel', (ev) => {
-    if (!ev.ctrlKey && !ev.metaKey && z === 1 && !tx && !ty) return;
+    if (!ev.ctrlKey && !ev.metaKey && (stage.hasAttribute('data-flow-tour') || (z === 1 && !tx && !ty))) return;
     if (ev.target.closest('.sc-panel')) return;
     ev.preventDefault();
     const r = stage.getBoundingClientRect();
@@ -1640,6 +1698,176 @@ path.it-floor{fill:var(--sc-ink);fill-opacity:.04;stroke:var(--sc-ink);stroke-op
   requestAnimationFrame(applyHash);
   window.addEventListener('hashchange', applyHash);
 
+/* tetrapod-flow-script */
+function showRouteStop(button) {
+  const steps = button.closest('.sc-j-steps');
+  const box = steps.getBoundingClientRect();
+  const row = button.getBoundingClientRect();
+  // Limit scrolling to the list. scrollIntoView would also scroll the host page.
+  if (row.left < box.left) steps.scrollLeft += row.left - box.left - 6;
+  else if (row.right > box.right) steps.scrollLeft += row.right - box.right + 6;
+  if (row.top < box.top) steps.scrollTop += row.top - box.top - 6;
+  else if (row.bottom > box.bottom) steps.scrollTop += row.bottom - box.bottom + 6;
+}
+
+function fitEmbeddedFlow() {
+  if (window.self === window.top) return;
+  function measure() {
+    document.body.classList.toggle('flow-inline', !isFull());
+    if (isFull()) return;
+    const y = Math.ceil(stage.getBoundingClientRect().top + window.scrollY);
+    const room = Math.max(MIN_H, window.innerHeight - y - 22);
+    stage.style.setProperty('--flow-room', room + 'px');
+  }
+  measure();
+  window.addEventListener('resize', measure);
+  if ('ResizeObserver' in window) {
+    const resize = new ResizeObserver(measure);
+    page.querySelectorAll('.sc-head,.sc-bar').forEach((el) => resize.observe(el));
+  }
+  new MutationObserver(measure).observe(page, { attributes: true, attributeFilter: ['class'] });
+}
+
+function flowTour(first, last) {
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  motion.addEventListener('change', () => {
+    reduce = motion.matches;
+    if (liveBtn) liveBtn.hidden = !hasMotion || reduce;
+    if (replayBtn) replayBtn.hidden = !hasMotion || reduce;
+    if (reduce) {
+      cancel();
+      if (journey?.playing) pauseJourney();
+    }
+  });
+  if (!live || reduce || location.hash || !panel || !pathBtn || !route(first, last)?.directed) return;
+
+  // Let the last line finish drawing and the live tokens make a full trip.
+  const settle = parseFloat(svg.style.getPropertyValue('--sc-settle')) || 6000;
+  const input = new AbortController();
+  const observe = { capture: true, signal: input.signal };
+  let shown = false;
+  let deadline = 0;
+  let timer = null;
+  let delay = settle + 2400;
+  let next = selectSource;
+  let observer;
+  stage.dataset.flowTour = 'live';
+  panel.setAttribute('aria-live', 'off');
+
+  function schedule(action, ms) {
+    next = action;
+    delay = ms;
+    sync();
+  }
+
+  // Preserve the unspent dwell time when the iframe is scrolled out of view.
+  function sync() {
+    const paused = document.hidden || !shown;
+    stage.toggleAttribute('data-flow-paused', paused);
+    if (paused && timer !== null) {
+      delay = Math.max(0, deadline - performance.now());
+      clearTimeout(timer);
+      timer = null;
+    } else if (!paused && timer === null) {
+      deadline = performance.now() + delay;
+      timer = setTimeout(() => {
+        timer = null;
+        if (document.hidden || !shown) return sync();
+        next();
+      }, delay);
+    }
+  }
+
+  function selectSource() {
+    stage.dataset.flowTour = 'path';
+    setPick(true);
+    pickNode(first);
+    schedule(selectEnd, 1400);
+  }
+
+  function selectEnd() {
+    nodeEls.get(last).classList.add('is-hit');
+    schedule(overview, 1400);
+  }
+
+  function overview() {
+    setPick(false);
+    stage.dataset.flowTour = 'journey';
+    startJourney(first, last, true);
+    journey.playing = true;
+    paintJourney();
+    schedule(walk, 2700);
+  }
+
+  function walk() {
+    if (!journey?.guided || !journey.playing) return cancel();
+    journeyStep(journey.index + 1);
+    const end = journey.index === journey.ids.length - 1;
+    schedule(end ? repeat : walk, end ? 4200 : DWELL);
+  }
+
+  function repeat() {
+    stopJourney();
+    clearLit();
+    resetView();
+    stage.dataset.flowTour = 'live';
+    // Let the camera pull back before restarting SeeCode's native trace.
+    schedule(() => {
+      replay();
+      schedule(selectSource, settle + 2400);
+    }, 650);
+  }
+
+  function cancel(event) {
+    if (!stage.hasAttribute('data-flow-tour')) return;
+    const target = event?.target;
+    const play = target instanceof Element && target.closest('[data-act="play"]');
+    // Let the original pause button finish its pointerdown → focus → click.
+    if (play && (event.type === 'pointerdown' || event.type === 'focusin')) return;
+    input.abort();
+    observer?.disconnect();
+    clearTimeout(timer);
+    stage.removeAttribute('data-flow-paused');
+    delete stage.dataset.flowTour;
+    if (pick) setPick(false);
+    if (journey?.guided) {
+      const command = target instanceof Element && target.closest('[data-sc-action]')?.dataset.scAction;
+      if (['prev', 'next', 'replay', 'live'].includes(command)) {
+        stopJourney();
+        clearLit();
+        resetView();
+      } else if (!(play && event.type === 'click') && !(event?.type === 'keydown' && event.key === ' ')) {
+        pauseJourney();
+      }
+    }
+    panel.setAttribute('aria-live', 'polite');
+  }
+
+  for (const type of ['pointerdown', 'focusin', 'keydown', 'click', 'input']) {
+    document.addEventListener(type, cancel, observe);
+  }
+  document.addEventListener('wheel', (event) => {
+    if (event.ctrlKey || event.metaKey || panel.contains(event.target)) cancel(event);
+  }, { ...observe, passive: true });
+  window.addEventListener('hashchange', cancel, observe);
+  document.addEventListener('visibilitychange', sync, observe);
+  if ('IntersectionObserver' in window) {
+    observer = new IntersectionObserver(([entry]) => {
+      if (input.signal.aborted) return;
+      shown = entry.isIntersecting && entry.intersectionRatio >= 0.2;
+      sync();
+    }, { threshold: [0, 0.2] });
+    observer.observe(stage);
+  } else {
+    shown = true;
+  }
+  sync();
+}
+
+fitEmbeddedFlow();
+
+flowTour(...["cache","out"]);
+/* /tetrapod-flow-script */
   window.SeeCode = { replay, setLive, setFocus, startJourney, route, reach, frame, resetView, standaloneSvg, doExport, bakeFrame, exportPlan };
 })();
 </script>
