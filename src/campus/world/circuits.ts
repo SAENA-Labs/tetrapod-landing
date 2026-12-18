@@ -1,55 +1,9 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { alloy, attach, box, glow, lamp, lerp, repeat, smooth } from "../../world/kit";
+import { alloy, attach, box, lerp, repeat, smooth } from "../../world/kit";
 import { aim, curve, type Shot } from "./camera";
 
-// Stylized cross section for the change of scale, deliberately independent
-// of any manufacturer's layer count, dimensions, or actual routing.
-function interconnect(scene: T.Scene, copper: T.Material, gold: T.Material) {
-  const lanes = 17;
-  const levels = 10;
-  const pitch = 2.24;
-  const step = 2.48;
-  const depth = 27.4;
-  const slab = new T.MeshPhysicalMaterial({
-    color:0x9faebb,roughness:.16,metalness:.47,transparent:true,
-    opacity:.17,depthWrite:false,
-  });
-  const traces = new RoundedBoxGeometry(.822,.222,depth,1,.074);
-  repeat(scene,traces,copper,lanes*levels,(obj,i) => {
-    obj.position.set((i%lanes-8)*pitch,(Math.floor(i/lanes)-4.5)*step,-depth/2);
-  });
-  repeat(scene,new T.BoxGeometry(38,.244,depth),slab,levels,(part,i) => {
-    part.position.set(0,(i-4.5)*step + (i<5 ? -.233:.233),-depth/2);
-  });
-  repeat(scene,new RoundedBoxGeometry(38,.163,.71,1,.048),copper,levels*8,(obj,i) => {
-    obj.position.set(0,(i%levels-4.5)*step + (i%levels<5 ? -.185:.185),-1-3.52*Math.floor(i/levels));
-  });
-  const count = (lanes-1)*(levels-1)*8;
-  const register = (part: T.Object3D, i: number, h=0) => {
-    const row = Math.floor(i/(lanes-1));
-    part.position.set(((i%(lanes-1))-7.5)*pitch,((row%(levels-1))-4)*step+h,
-      -1-3.52*Math.floor(row/(levels-1)));
-  };
-  repeat(scene,new T.CylinderGeometry(.17,.17,step,14),copper,count,register);
-  repeat(scene,new T.CylinderGeometry(.278,.26,.145,14),gold,count*2,(part,i)=>{
-    register(part, i%count, i<count ? 1.105:-1.105);
-  });
-  repeat(scene,new T.CylinderGeometry(.213,.213,.065,14),copper,count*2,(part,i)=>{
-    register(part,i%count,i<count ? .994:-.994);
-  });
-  // Edge routes turn across the channel. Their raised radius catches
-  // grazing highlights even when the camera is nearly parallel.
-  const radius = new T.CatmullRomCurve3([
-    new T.Vector3(0,0,0),new T.Vector3(0,0,-2.71),
-    new T.Vector3(.16,0,-3.16),new T.Vector3(.68,0,-3.39),
-    new T.Vector3(2.79,0,-3.43),new T.Vector3(3.11,0,-3.78),
-    new T.Vector3(3.15,0,-6.48),
-  ]);
-  repeat(scene,new T.TubeGeometry(radius,31,.082,8),gold,54,(obj,i) => {
-    obj.position.set((i%6-3)*5.32,(Math.floor(i/6)-4.5)*step,-.27);
-  });
-}
+import { logicField } from "./logic";
 
 function gateProfile(inner: number, outer: number, high: number, roof: number) {
   const q = .092, r = .038;
@@ -73,11 +27,11 @@ function gateProfile(inner: number, outer: number, high: number, roof: number) {
 }
 
 function channels(scene: T.Scene, gold: T.Material, copper: T.Material, grain: T.Texture) {
-  const gate = alloy(0x615d67,.37,.85);
-  const oxide = alloy(0xbfaabe,.28,.52);
-  const silicon = alloy(0xc7c0d1,.41,.67);
+  const gate = alloy(0x70747a,.476,.816);
+  const oxide = alloy(0xb4bab5,.39,.5);
+  const silicon = alloy(0x969f9d,.54,.635);
   silicon.roughnessMap = gate.roughnessMap = grain;
-  const polymer = alloy(0x393245,.35,.71);
+  const polymer = alloy(0x343738,.51,.56);
   const floor = -1.24;
   const lane = 1.296;
   const steps = 10;
@@ -89,13 +43,32 @@ function channels(scene: T.Scene, gold: T.Material, copper: T.Material, grain: T
   const place = (part: T.Object3D, i: number) => {
     part.position.set((i%width-6)*lane,floor,-29.47-2.48*Math.floor(i/width));
   };
+  // Thin conformal films follow the gate wall. Side spacers and raised
+  // contacts leave the fin visible all the way to the last macro frame.
   repeat(scene,gateProfile(.21,.397,.686,.846),gate,steps*width,place);
+  const barrier = alloy(0x997850,.41,.8);
+  repeat(scene,gateProfile(.187,.207,.664,.684),barrier,steps*width,place);
+  repeat(scene,new RoundedBoxGeometry(.081,.701,.572,1,.025),oxide,steps*width*2,(part,i)=>{
+    place(part,i%(steps*width));
+    part.position.x+=i<steps*width ? -.449:.449;
+    part.position.y+=.359;
+    part.position.z+=.308;
+  });
+  repeat(scene,new T.BoxGeometry(.597,.021,.023),barrier,steps*width*3,(part,i)=>{
+    place(part,i%(steps*width));
+    part.position.y+=.866;
+    part.position.z+=.136+Math.floor(i/(steps*width))*.176;
+  });
   repeat(scene,gateProfile(.149,.185,.625,.662),oxide,steps*width,place);
   repeat(scene,new RoundedBoxGeometry(.683,.212,.31,1,.042),gold,steps*(width-1),(part,i)=>{
     part.position.set((i%(width-1)-5.5)*lane,floor+.328,-29.21-2.48*Math.floor(i/(width-1)));
   });
-  repeat(scene,new T.CylinderGeometry(.133,.147,1.8,18),gold,(width-1)*steps,(part,i)=>{
+  repeat(scene,new T.CylinderGeometry(.09,.113,1.8,18),gate,(width-1)*steps,(part,i)=>{
     part.position.set((i%(width-1)-5.5)*lane,floor+1.265,-29.21-2.48*Math.floor(i/(width-1)));
+  });
+  repeat(scene,new T.CylinderGeometry(.172,.148,.103,16),gold,(width-1)*steps*2,(part,i)=>{
+    const j = i%((width-1)*steps);
+    part.position.set((j%(width-1)-5.5)*lane,floor+(i===j ? .478:1.993),-29.21-2.48*Math.floor(j/(width-1)));
   });
   repeat(scene,new RoundedBoxGeometry(22,.17,.52,1,.045),copper,steps,(part,i)=>{
     part.position.set(0,floor+2.136,-29.21-i*2.48);
@@ -105,35 +78,37 @@ function channels(scene: T.Scene, gold: T.Material, copper: T.Material, grain: T
     part.position.y+=.23;
     part.position.z-=1.036;
   });
+  const channel = alloy(0xcca66e,.382,.618);
+  channel.emissive.set(0xffca61);
+  box(scene,channel,[.147,.015,.614],[0,floor+.611,-34.12],.004);
+  return (p:number) => {
+    channel.emissiveIntensity = .079+1.29*smooth(8.31,8.557,p);
+  };
 }
 
-const distance = curve([7.36,16.7],[7.55,5],[7.765,-8.47],[8,-20.72],
-  [8.21,-26.97],[8.39,-31.2],[8.53,-32.787],[8.68,-33.494],[8.79,-33.87]);
-const offset = curve([7.36,-1.14],[7.61,.24],[7.91,-.238],[8.15,-.194],[8.364,.287],
+const distance = curve([7.36,16.7],[7.55,5.9],[7.765,-7.1],[8,-19.86],
+  [8.21,-26.97],[8.39,-31.2],[8.53,-32.787],[8.68,-33.494],[8.79,-33.76]);
+const offset = curve([7.36,-3.44],[7.61,-2.38],[7.91,1.04],[8.15,-.194],[8.364,.287],
   [8.58,-.034],[8.76,0]);
-const height = curve([7.36,1.42],[7.59,.172],[7.86,-.12],[8.12,-.146],
+const height = curve([7.36,9.42],[7.59,6.17],[7.86,1.59],[8.09,.11],
   [8.31,.098],[8.47,-.261],[8.64,-.558],[8.79,-.593]);
-const tilt = curve([7.36,0],[7.755,.153],[8.18,-.065],[8.45,.013],[8.693,0]);
+const tilt = curve([7.36,0],[7.755,.079],[8.18,-.051],[8.45,.013],[8.693,0]);
 
 export function siliconPaths(scene: T.Scene, grain: T.Texture) {
-  const copper = alloy(0xe48c5e,.342,.868);
-  const gold = alloy(0xffc97a,.293,.842);
+  const copper = alloy(0xc08a63,.489,.873);
+  const gold = alloy(0xd6ad63,.44,.879);
   copper.roughnessMap = gold.roughnessMap = grain;
-  interconnect(scene,copper,gold);
-  channels(scene,gold,copper,grain);
-  scene.background = new T.Color(0x171628);
-  scene.fog = new T.FogExp2(0x27243d,.031);
-  attach(scene,new T.HemisphereLight(0xf7e8fe,0x6084ab,1.43));
-  attach(scene,new T.DirectionalLight(0xffcb9c,3.14),[-4,6,1]);
-  attach(scene,new T.DirectionalLight(0xbcaaff,2.4),[3,2,-3]);
-  const key = attach(scene,new T.PointLight(0xffcea5,4.71,9,2));
-  const edge = attach(scene,new T.PointLight(0xae9dff,4.13,6.7,2));
-  const spark = attach(scene,new T.Group());
-  const trail = lamp(0xffd8aa,5.7);
-  box(spark,trail,[.054,.016,.26],[0,0,0]);
-  glow(spark,[0,.012,0],.87,.25,0xff9459,1.71);
+  const field = logicField(scene,copper,gold);
+  const gate = channels(scene,gold,copper,grain);
+  scene.background = new T.Color(0x101114);
+  scene.fog = new T.FogExp2(0x1c1e21,.027);
+  attach(scene,new T.HemisphereLight(0xe5e9ed,0x9d8c7a,.78));
+  attach(scene,new T.DirectionalLight(0xffe3bf,2.16),[-4,6,1]);
+  attach(scene,new T.DirectionalLight(0xe4efff,1.78),[3,2,-3]);
+  const key = attach(scene,new T.PointLight(0xffe8c1,4.1,9,2));
+  const edge = attach(scene,new T.PointLight(0xddeaff,2.9,6.7,2));
   return (camera: T.PerspectiveCamera, rack: T.PerspectiveCamera, die: T.Vector3, frame: Shot) => {
-    const { p,x,y,aspect,t } = frame;
+    const { p,x,y,aspect } = frame;
     // The camera first inherits the PCB's local positive-Z view, then
     // follows the conductors continuously down to a single channel.
     const handoff = smooth(7.365,7.61,p);
@@ -143,14 +118,16 @@ export function siliconPaths(scene: T.Scene, grain: T.Texture) {
     const dy = lerp((rack.position.y-die.y)*1024,height(p)-y*lerp(.085,.033,ready),handoff);
     const fov = lerp(rack.fov,lerp(63,41,ready)+(1-smooth(.47,1.57,aspect))*19,handoff);
     const focus = smooth(8.13,8.54,p);
-    const lookY = lerp(0,lerp(-.042,-.599,smooth(8.05,8.57,p)),handoff);
-    const lookZ = lerp(0,lerp(z-6.83,-34.192,focus),handoff);
+    const skim = smooth(7.82,8.15,p);
+    const lookY = lerp(0,lerp(lerp(-.81,-.13,skim),-.599,smooth(8.25,8.57,p)),handoff);
+    const lookZ = lerp(0,lerp(z-lerp(9.2,5.49,skim),-34.192,focus),handoff);
     aim(camera,aspect,[dx,dy,z],[0,lookY,lookZ],fov,0,tilt(p));
-    key.position.set(-.76,.77,z-1.04);
-    edge.position.set(.75,.26,z-4.64);
+    key.position.set(-.76,lerp(1.95,.77,skim),z-1.04);
+    edge.position.set(.75,lerp(1.38,.26,skim),z-4.64);
     const finish = smooth(8.35,8.64,p);
-    key.intensity = lerp(5.91,.86,finish);
-    edge.intensity = lerp(4.13,.79,finish);
-    spark.position.set(.047,-1.118,-(t*3.51 % 26));
+    key.intensity = lerp(3.73,.39,finish);
+    edge.intensity = lerp(2.29,.26,finish);
+    field(p,z);
+    gate(p);
   };
 }
