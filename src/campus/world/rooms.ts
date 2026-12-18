@@ -116,7 +116,7 @@ function keyShadow(light:T.DirectionalLight | T.SpotLight, size:number, far:numb
 
 function roomShadows(room:T.Group) {
   room.traverse(part=>{
-    if (!(part instanceof T.Mesh) || /Glass|Warm|Daylight|Pulse|Signal|Arctic|LCD/.test(part.name)) return;
+    if (!(part instanceof T.Mesh) || /Glass|Aqua|Frost|Warm|Daylight|Pulse|Signal|Arctic|LCD/.test(part.name)) return;
     part.castShadow = part.receiveShadow = true;
   });
 }
@@ -198,25 +198,48 @@ function workstation(scene: T.Scene) {
 export function studioOffice(scene: T.Scene, office: T.Group) {
   scene.add(office);
   roomShadows(office);
-  scene.environmentIntensity = .97;
-  attach(scene,new T.HemisphereLight(0xe1e8ff,0xa98972,1.21));
-  // Match the broad penumbra baked through the west glazing in Blender.
-  const west = attach(scene,new T.DirectionalLight(0xffc88e,2.41),[-12.19,3.86,-3.59]);
-  attach(scene,west.target,[0,1.14,0]);
+  // Clear and frosted panels are distinct Blender batches. Draw the
+  // frosted band last so it cannot hide the glazing and furniture behind it.
+  office.traverse(part=>{
+    if (!(part instanceof T.Mesh)) return;
+    for (const material of [part.material].flat()) {
+      if (!(material instanceof T.MeshStandardMaterial)) continue;
+      const aqua = /^Aqua/.test(material.name);
+      const frost = /^Frost/.test(material.name);
+      if (!aqua && !frost && !/^Glass/.test(material.name)) continue;
+      part.castShadow = part.receiveShadow = false;
+      part.renderOrder = frost ? 3 : aqua ? 2 : 1;
+      material.transparent = true;
+      material.depthWrite = false;
+      material.forceSinglePass = true;
+      material.side = T.DoubleSide;
+      if (aqua || frost) {
+        material.opacity = frost ? .68 : .29;
+        material.roughness = frost ? .53 : .137;
+        material.metalness = .025;
+      }
+    }
+  });
+  scene.environmentIntensity = .72;
+  attach(scene,new T.HemisphereLight(0xe6f3ff,0xe4dacf,1.46));
+  // The same west-facing daylight reaches both levels, with a shadow
+  // volume covering the mezzanine, the round room and the buyer's desk.
+  const west = attach(scene,new T.DirectionalLight(0xfff7ea,1.97),[-14.9,8.24,-3.65]);
+  attach(scene,west.target,[-.7,2.54,.18]);
   const camera = west.shadow.camera;
-  camera.left=-8.6;
-  camera.right=8.6;
-  camera.top=4.2;
-  camera.bottom=-4.2;
-  keyShadow(west,2048,26);
-  attach(scene,new T.DirectionalLight(0xc3d7ff,.67),[1,1.4,-3]);
-  for (const side of [-1,1]) {
-    attach(scene,new T.PointLight(0xffdfb3,5.5,6.45,2),[side*2.826,2.43,.416]);
-  }
-  attach(scene,new T.PointLight(0xffc181,.125,.88,2),[-.535,.855,.11]);
-  const task = attach(scene,new T.SpotLight(0xffdcaa,.43,1.24,1.04,.87,2),[.66,1.092,.105]);
+  camera.left=-10.05;
+  camera.right=10.05;
+  camera.top=6.31;
+  camera.bottom=-6.31;
+  keyShadow(west,2048,31);
+  west.shadow.normalBias=.008;
+  west.shadow.radius=3.1;
+  attach(scene,new T.DirectionalLight(0xd5eaff,.72),[.34,2.65,-4.1]);
+  attach(scene,new T.PointLight(0xffe4bf,5.83,5.93,2),[-4.48,2.91,-2.17]);
+  attach(scene,new T.PointLight(0xe4f6ff,4.82,5.87,2),[4.89,2.67,-1.56]);
+  attach(scene,new T.PointLight(0xfffbef,8.13,10.1,2),[-.34,5.53,1.96]);
+  const task = attach(scene,new T.SpotLight(0xffebcf,.33,1.24,1.04,.87,2),[.66,1.092,.105]);
   attach(scene,task.target,[.45,.744,.27]);
-  gloss(scene);
   const screen = workstation(scene);
   const staff: { part:T.Object3D; id:number; role:string; base:T.Euler }[] = [];
   office.traverse(part => {
@@ -226,16 +249,16 @@ export function studioOffice(scene: T.Scene, office: T.Group) {
   });
 
   const rng = random(5961);
-  const dots = new Float32Array(3*182);
+  const dots = new Float32Array(3*106);
   for (let i=0;i<dots.length;i+=3) {
     dots[i] = -8+rng()*11;
-    dots[i+1] = .74+rng()*2.33;
+    dots[i+1] = 1.04+rng()*4.12;
     dots[i+2] = -3+rng()*11;
   }
   const dust = new T.BufferGeometry();
   dust.setAttribute("position",new T.BufferAttribute(dots,3));
   const air = attach(scene,new T.Points(dust,new T.PointsMaterial({
-    color:0xffcfaa,transparent:true,opacity:.31,size:.0082,blending:T.AdditiveBlending,depthWrite:false,
+    color:0xfff8e9,transparent:true,opacity:.16,size:.0063,blending:T.AdditiveBlending,depthWrite:false,
   })));
   return {
     update({p,t}: Shot, language: CampusFrame["language"]) {
@@ -262,12 +285,6 @@ export function studioOffice(scene: T.Scene, office: T.Group) {
     },
     dispose:screen.dispose,
   };
-}
-
-// Local sunlight catches a floating canopy of dust over the work tables.
-function gloss(scene: T.Scene) {
-  glow(scene,[-7.98,2.26,-4.68],5.39,4.72,0xffb46b,.225);
-  glow(scene,[-5.98,2.36,-7.87],5.1,3.14,0xffba75,.14);
 }
 
 export function dataHall(scene: T.Scene,room: T.Group) {

@@ -58,9 +58,18 @@
   pointer-events: none;
   z-index: 3;
 }
+.rail.fallback {
+  display: flex;
+  align-items: end;
+  min-height: clamp(440px,54vw,850px);
+  background:
+    linear-gradient(90deg,#080912df 0%,#08091296 37%,transparent 77%),
+    linear-gradient(0deg,#06070cb8 0%,transparent 53%),
+    #090b12 url("/photography/office-atrium.webp") center/cover no-repeat;
+}
 .summary {
   padding: clamp(40px, 7vw, 140px) var(--edge);
-  max-width: 60rem;
+  max-width: 47rem;
   font-size: clamp(16px, 1.4vw, 22px);
   line-height: 1.5;
 }
@@ -313,6 +322,11 @@
 }
 @media (max-width: 850px), (max-aspect-ratio: 1/1) {
   .rail { margin-top: 20vw; }
+  .rail.fallback {
+    min-height: 77svh;
+    background-image: linear-gradient(0deg,#080912fb 0%,#080912c9 38%,transparent 80%),
+      url("/photography/office-atrium.webp");
+  }
   .stage { --low: max(11px, env(safe-area-inset-bottom)); --bar: calc(var(--roof) + var(--key) + 12px); }
   .stage::before {
     background: linear-gradient(0deg,#050510fb 0%,#06060de0 18%,#06081370 41%,transparent 65%);
@@ -388,4 +402,27 @@
   .world { transition: none; }
   .caption { animation: none; }
   .loading > * { display: none; }
+}
+
+/* Keep the slatted room and glazed upper level in view at the wide stop. */
+.stage[data-atrium="true"]::before {
+  background: linear-gradient(0deg,#060710f7, #0709107d 12%, transparent 27%);
+}
+.stage[data-atrium="true"] .caption {
+  width: auto;
+  bottom: calc(var(--low) + 62px);
+  text-shadow: 0 1px 6px #0009;
+}
+.stage[data-atrium="true"] .caption h3 {
+  font-size: clamp(23px,2.13vw,44px);
+  margin: .36em 0 0;
+}
+@media (max-width: 850px), (max-aspect-ratio: 1/1) {
+  .stage[data-atrium="true"]::before {
+    background: linear-gradient(0deg,#060710f7, #07091092 21%, transparent 41%);
+  }
+  .stage[data-atrium="true"] .caption { bottom: calc(var(--low) + 102px); }
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  .stage[data-atrium="true"] .caption { bottom: 61px; }
 }

@@ -5,11 +5,12 @@ import { clamp } from "../ui/motion";
 // faster than the final descent through the package, gates and lattice.
 export const FIRST = -4;
 export const LAST = 10;
+export const ATRIUM = 1.6;
 const distances = [
   .12, 1.53, 2.92, 4.21, // flight, clouds, roof, street
-  5.73, 7.31, 8.89, 10.54, // tower, terrace, purchasing, monitor
-  12.45, 14.14, 16.21, // vertical section, data hall, server
-  18.36, 20.65, 23.36, 26.04, // package, interconnect, crystal, atom
+  5.73, 7.31, 9.89, 11.54, // tower, floor 15, purchasing, monitor
+  13.45, 15.14, 17.21, // vertical section, data hall, server
+  19.36, 21.65, 24.36, 27.04, // package, interconnect, crystal, atom
 ];
 export const span = distances[distances.length - 1] + .62;
 export function positionAt(distance: number) {
@@ -22,8 +23,8 @@ export function distanceAt(position: number) {
   const i = Math.min(distances.length - 2, Math.max(0, Math.floor(position) - FIRST));
   return distances[i] + (distances[i + 1] - distances[i]) * clamp(position - FIRST - i);
 }
-export const chapters = [-4, 0, 2, 3, 4, 5, 6, 7];
-export const stops = [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 8.5, 9, 10];
+export const chapters = [-4, 0, ATRIUM, 3, 4, 5, 6, 7];
+export const stops = [-4, -3, -2, -1, 0, 1, ATRIUM, 2, 3, 4, 5, 6, 7, 8, 8.5, 9, 10];
 
 export function nearest(p: number) {
   let index = 0;
@@ -86,6 +87,7 @@ export const captions: Record<Locale, Captions> = {
       ["Street level", "The office tower", ""],
       ["A fictional workplace", "Inside\nthe\ntower", "Follow a purchase review from a desk on the fifteenth floor to a single atom in the server below."],
       ["Floor 15", "A routine order", "A buyer ordered 24 parts. Only 22 appear in the ledger."],
+      ["15F  /  Atrium", "The purchasing floor", ""],
       ["ERP Connector", "Check the records", "The purchasing team compares the original entries. Is a shipment still on its way, or is a record missing?"],
       ["AX Software  /  P-017", "Review the draft", "An AI agent flags the two missing items. A buyer checks the receiving log before deciding whether to approve."],
       ["15F  →  B2", "Below the office", "The request travels over the company network to a model running two levels below the street."],
@@ -124,6 +126,7 @@ export const captions: Record<Locale, Captions> = {
       ["거리", "오피스 빌딩 앞에서", ""],
       ["가상의 기업 사례", "빌딩\n안으로", "15층 구매팀에 도착한 요청 한 건을 따라 지하 서버 속 실리콘 원자까지 들여다봅니다."],
       ["15층", "수량이 맞지 않습니다", "구매팀이 발주한 부품은 24개인데 원장에 기록된 수량은 22개입니다."],
+      ["15층  /  아트리움", "구매팀 사무실", ""],
       ["ERP Connector", "기록을 대조합니다", "나머지 두 개는 아직 배송 중일까요? 입고 기록이 빠졌을까요? 구매팀이 발주서와 원장을 나란히 놓고 확인합니다."],
       ["AX Software  /  P-017", "초안을 검토합니다", "AI 에이전트가 수량 차이를 표시하고 입고 자료 확인을 제안합니다. 담당자는 근거를 살핀 뒤 승인 여부를 결정합니다."],
       ["15층  →  지하 2층", "사무실 아래로", "담당자의 요청이 사내망을 거쳐 지하 2층에 있는 서버에 도착합니다."],

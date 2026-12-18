@@ -110,7 +110,7 @@ export function createCampus(canvas: HTMLCanvasElement) {
     textures.add(field);
     horizon(tower.scene,sky);
     horizon(office.scene,sky);
-    releaseFields = reflectionFields(renderer,hall.scene,chip.scene);
+    releaseFields = reflectionFields(renderer,hall.scene,chip.scene,office.scene);
     const traffic = district(tower.scene,office.scene,sky,building);
     const clouds = flight(tower.scene,cloud);
     const outdoors = facade(tower.scene,building,visitor);

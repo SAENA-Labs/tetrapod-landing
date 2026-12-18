@@ -3,14 +3,32 @@ import { lamp, release, repeat, type XYZ } from "../../world/kit";
 
 // Capture just the large emitters and reflectors. There is no recursive
 // rendering of the hall, no downloaded HDRI and no work per scroll frame.
-function capture(generator: T.PMREMGenerator, aisle: boolean) {
+function capture(generator:T.PMREMGenerator, space:"office"|"aisle"|"chip") {
   const scene = new T.Scene();
-  scene.background = new T.Color(aisle ? 0x202631 : 0x191812);
+  scene.background = new T.Color(space==="office" ? 0x858e96 : space==="aisle" ? 0x202631 : 0x191812);
   const surfaces: { at: XYZ; size: XYZ; color: T.Color }[] = [];
   const panel = (at: XYZ, size: XYZ, color: number, power = 1) => {
     surfaces.push({ at, size, color: new T.Color(color).multiplyScalar(power) });
   };
-  if (aisle) {
+  if (space==="office") {
+    // Radiance at desk height. The pair of window walls, balcony edge
+    // and ceiling slots move across the glass as the camera turns.
+    panel([0,-1.59,0],[18,.06,18],0x8f989f,.64);
+    panel([0,5.46,0],[18,.03,18],0xe9e9e7,.77);
+    panel([7.68,.21,0],[.12,6.2,17.3],0x8da8ad,.52);
+    panel([0,1.83,-4.63],[17,.27,.24],0xf5f5ef,.86);
+    panel([2.38,1.83,-.45],[.37,.29,8.6],0xefeef1,.76);
+    panel([.2,1.2,8.89],[12,5.8,.08],0xd6e6f9,1.52);
+    for (let i=-5;i<=5;i++) {
+      const k = 1.58*i;
+      panel([-8.62,2,k],[.03,6.36,1.51],0xe1f1ff,3.16);
+      panel([k,2,-8.69],[1.51,6.31,.03],0xe0f0ff,1.74);
+      panel([k,5.36,0],[.049,.03,15.7],0x333334,.7);
+      panel([k,5.29,2.14],[.113,.037,2.36],0xfff4df,3.4);
+    }
+    panel([4.19,.42,-1.15],[2.7,2.98,.16],0x64878e,.51);
+    panel([-4.46,1.49,-2.19],[3.9,.08,3.66],0xffdeb0,1.22);
+  } else if (space==="aisle") {
     panel([0,-1.32,0],[3,.04,19],0x899099,.65);
     panel([0,1.92,0],[3,.04,19],0xa5afb5,.5);
     for (const side of [-1,1]) {
@@ -51,17 +69,18 @@ function capture(generator: T.PMREMGenerator, aisle: boolean) {
   }
 }
 
-export function reflectionFields(renderer: T.WebGLRenderer, hall: T.Scene, chip: T.Scene) {
+export function reflectionFields(renderer:T.WebGLRenderer,hall:T.Scene,chip:T.Scene,office:T.Scene) {
   const fields: T.WebGLRenderTarget[] = [];
   const dispose = () => fields.forEach(target => target.dispose());
   if (!renderer.extensions.has("EXT_color_buffer_float") &&
       !renderer.extensions.has("EXT_color_buffer_half_float")) return dispose;
   const generator = new T.PMREMGenerator(renderer);
   try {
-    for (const scene of [hall,chip]) {
-      const field = capture(generator,scene===hall);
+    for (const [scene,space] of [[hall,"aisle"],[chip,"chip"],[office,"office"]] as const) {
+      const field = capture(generator,space);
       fields.push(field);
       scene.environment = field.texture;
+      if (scene===office) scene.environmentRotation.set(0,0,0);
     }
   } catch (error) {
     dispose();

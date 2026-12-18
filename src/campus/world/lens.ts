@@ -170,7 +170,8 @@ export function optics(renderer: T.WebGLRenderer) {
     paint({p}: Shot,camera: T.PerspectiveCamera,mix: number) {
       const range = (a:number,b:number,c:number,d:number) => smooth(a,b,p)*(1-smooth(c,d,p));
       const street = range(-1.4,-1.1,-.89,-.62);
-      const desk = range(1.49,1.91,2.32,2.9);
+      const atrium = range(1.2,1.56,2.13,2.71);
+      const desk = range(1.84,2.17,2.41,2.9);
       const screen = range(2.43,2.89,3.05,3.34);
       const rack = range(4.6,5.64,6.89,7.19);
       const traces = range(7.51,7.75,8.39,8.55);
@@ -184,9 +185,9 @@ export function optics(renderer: T.WebGLRenderer) {
         (1.36*street+1.89*desk+3.64*rack+3.4*traces+3.9*lattice);
       values.blend.value = mix;
       values.iris.value = p>8 ? 1:0;
-      values.exposure.value = 1.39+.28*light+.28*screen-.17*smooth(9.33,9.91,p);
+      values.exposure.value = 1.39+.19*atrium+.28*light+.28*screen-.17*smooth(9.33,9.91,p);
       const contact = .66*range(-4.5,-4,-3.71,-3.33)+.83*range(-2.26,-1.86,.62,1.32)
-        +.9*range(1.42,1.68,2.48,2.96)+.92*range(3.4,3.67,7,7.31)
+        +.76*range(1.42,1.61,2.48,2.96)+.92*range(3.4,3.67,7,7.31)
         +.87*range(7.51,7.71,8.43,8.67)+.48*lattice;
       values.contactWeight.value = contact>.01 ? contact : 0;
       if (values.contactWeight.value>0) {

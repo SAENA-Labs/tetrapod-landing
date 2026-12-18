@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bouncy } from "ldrs/react";
 import type { Locale } from "../ui/catalog";
-import { captions, chapters, groupOf, span, stops } from "./route";
+import { ATRIUM, captions, chapters, groupOf, span, stops } from "./route";
 import { useCampus } from "./useCampus";
 import { makeAxScreen } from "./screen";
 import s from "./Campus.module.css";
@@ -71,7 +71,7 @@ export function Campus({ lang, paused, explore }: Props) {
   const loading = status === "loading";
   if (status === "unavailable") {
     return (
-      <section id="campus" className={s.rail} aria-labelledby="campus-title">
+      <section id="campus" className={s.rail+" "+s.fallback} aria-labelledby="campus-title">
         <div className={s.summary}>
           <p role="status">{t.unavailable}</p>
           <h2 id="campus-title">{t.title}</h2>
@@ -95,7 +95,7 @@ export function Campus({ lang, paused, explore }: Props) {
       aria-labelledby="campus-title">
       <h2 id="campus-title" className="sr-only">{t.title}</h2>
       <div ref={frame} className={s.stage} data-loading={loading} data-district={group}
-        data-hero={p === 0} data-screen={p === 3}
+        data-hero={p === 0} data-screen={p === 3} data-atrium={p === ATRIUM}
         onKeyDown={event => {
           if (event.ctrlKey || event.metaKey || event.altKey || draft) return;
           if (event.key === "ArrowRight") { event.preventDefault(); next(); }
@@ -145,7 +145,7 @@ export function Campus({ lang, paused, explore }: Props) {
           <div className={s.caption} key={p}>
             <p className={s.kicker}><i />{kicker}</p>
             <h3>{title}</h3>
-            <p className={s.excerpt}>{body}</p>
+            {body && <p className={s.excerpt}>{body}</p>}
             {p === 3 && (
               <button className={s.link} onClick={() => setDraft(true)} aria-haspopup="dialog">{t.draft} ↗</button>
             )}
