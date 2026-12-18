@@ -117,8 +117,9 @@ export default function ChipTour({ lang, x, setX, inspect }: Props) {
       if (closed || document.hidden) return;
       const dt=last ? Math.min((now-last)/1000,.064) : 1/60;
       last=now;
-      elapsed+=dt;
       const fixed=media.matches;
+      // Slow the circuit pulses independently of scroll and input response.
+      if (!fixed) elapsed+=dt/5;
       // Short damping softens individual wheel ticks and works identically
       // in both directions. Reduced motion uses the exact camera stops.
       position=fixed ? stops[nearest(target)].at

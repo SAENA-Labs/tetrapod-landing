@@ -136,7 +136,7 @@
   .map svg text { font-size: 22px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .motion { animation: trace .7s linear 5; }
+  .motion { animation: trace 3.5s linear 5; }
   .pick { animation: mark .35s ease-out; }
   .bar i { transition: width .36s ease; }
   @keyframes trace { to { stroke-dashoffset: -30; } }

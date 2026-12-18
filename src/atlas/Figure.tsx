@@ -23,7 +23,20 @@ const makers = { server: drawServer, card: drawCard, cmos: drawCMOS };
 const numbers = { server: "01", card: "02", cmos: "03" };
 const limit = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 const start = .66;
-const preset = () => ({ spread: start, target: start, elapsed: 0, zoom: 1, scale: 1, x: .5, y: .5 });
+// Stretch the moving strokes fivefold, retaining the short inspection holds.
+const joinSeconds = 13.5;
+const liftSeconds = 15;
+const liftAt = joinSeconds + 1.3;
+const cycle = liftAt + liftSeconds + 6;
+const ease = (n: number) => (1 - Math.cos(Math.PI * limit(n))) / 2;
+
+// Invert the easing curve to start or resume at the current separation.
+function phaseAt(spread: number, closing = false) {
+  const step = Math.acos(1 - 2 * limit(spread)) / Math.PI;
+  return closing ? joinSeconds * (1 - step) : liftAt + liftSeconds * step;
+}
+
+const preset = () => ({ spread: start, target: start, elapsed: phaseAt(start), zoom: 1, scale: 1, x: .5, y: .5 });
 type Gesture = {
   x: number; y: number; id: number; part: number; spread: number;
   centerX: number; centerY: number; dragged: boolean;
@@ -50,11 +63,8 @@ export default function Figure({ lang, kind, title, label, caption, active, onSe
     if (!visible) return false;
     const state = pose.current;
     if (tour && !calm) {
-      state.elapsed += dt;
-      // An open hold, a short return to the seat, then a slow lift.
-      const phase = state.elapsed % 13;
-      const ease = (n: number) => (1 - Math.cos(Math.PI * limit(n))) / 2;
-      state.target = 1 - ease((phase - 5) / 2.7) + ease((phase - 9) / 3);
+      state.elapsed = (state.elapsed + dt) % cycle;
+      state.target = 1 - ease(state.elapsed / joinSeconds) + ease((state.elapsed - liftAt) / liftSeconds);
     }
     state.spread = follow(state.spread, state.target, dt, pointer.current ? .065 : .17, calm);
     state.scale = follow(state.scale, state.zoom, dt, .105, calm);
@@ -187,7 +197,11 @@ export default function Figure({ lang, kind, title, label, caption, active, onSe
         <div className={styles.controls}>
           {!reduced && <button type="button" onClick={() => {
             if (auto) stop();
-            else { pose.current.elapsed = 0; setTour(true); }
+            else {
+              const state = pose.current;
+              state.elapsed = phaseAt(state.spread, state.elapsed < joinSeconds);
+              setTour(true);
+            }
           }} aria-label={auto ? ko ? "자동 재생 일시 정지" : "Pause automatic motion"
             : ko ? "자동 재생" : "Play automatic motion"}>
             <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
