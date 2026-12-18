@@ -12,7 +12,8 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "three": "^0.180.0",
-    "ldrs": "^1.0.0"
+    "ldrs": "^1.0.0",
+    "@fontsource/apfel-grotezk": "^5.0.7"
   },
   "devDependencies": {
     "tailwindcss": "^4.1.0",
