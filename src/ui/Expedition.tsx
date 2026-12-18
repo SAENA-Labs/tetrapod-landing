@@ -17,7 +17,7 @@ export function Expedition({ lang, paused, inspect, atlas }: Props) {
   const toggleLabel = expanded ? text.assemble : text.layers;
 
   return (
-    <section id="tour" aria-label={page.sections[4]} style={{ height: trackHeight }}>
+    <section id="tour" aria-label={page.sections[5]} style={{ height: trackHeight }}>
       <div className="stage sticky top-0 isolate overflow-hidden" ref={stage} data-status={status}>
         <div className="door-copy absolute">
           {page.storyDetail.map((line) => <p key={line}>{line}</p>)}
@@ -76,7 +76,7 @@ export function Expedition({ lang, paused, inspect, atlas }: Props) {
               ))}
             </div>
           )}
-          <nav aria-label={page.sections[4]} className="tour-bar absolute flex items-center justify-between">
+          <nav aria-label={page.sections[5]} className="tour-bar absolute flex items-center justify-between">
             <div className="flex items-center">
               {products.map((part, i) => (
                 <button key={part.name} onClick={() => seekChapter(i + 1)} aria-label={part.name}

@@ -7,7 +7,7 @@ export const site = {
     opening: "We design software and hardware for teams bringing AI into their everyday operations.",
     start: "Explore TETRAPOD",
     nav: "Menu",
-    sections: ["Overview", "Our approach", "Products", "sLLM Mini Box", "3D tour", "Plan a pilot"],
+    sections: ["Overview", "Our approach", "Products", "sLLM Mini Box", "City to silicon", "3D tour", "Plan a pilot"],
     claim: ["From a record", "to a decision."],
     approach:
       "Imagine a purchase order lists 24 parts, but the ledger shows 22. Is a delivery still on its way, or is an entry missing? At Saena Labs, we’re exploring how AI can help people find the records they need to answer questions like these.",
@@ -59,7 +59,7 @@ export const site = {
     opening: "기업이 업무에 AI를 도입할 때 필요한 소프트웨어와 서버를 설계합니다.",
     start: "TETRAPOD 둘러보기",
     nav: "메뉴",
-    sections: ["처음으로", "우리가 하는 일", "제품 소개", "sLLM Mini Box", "3D로 보기", "시범 도입 계획"],
+    sections: ["처음으로", "우리가 하는 일", "제품 소개", "sLLM Mini Box", "도시에서 원자까지", "제품 3D 투어", "시범 도입 계획"],
     claim: ["발주한 부품이", "두 개 모자란다면?"],
     approach:
       "가령 부품을 24개 발주했는데 원장에는 22개만 기록돼 있다고 해 볼까요? 두 개가 아직 도착하지 않은 걸까요? 입고 기록이 빠진 걸까요? 저희는 담당자가 AI로 이런 차이를 찾아내고 원인을 파악하는 방법을 연구합니다.",
@@ -107,7 +107,7 @@ export const site = {
   },
 };
 
-export const destinations = ["home", "approach", "products", "server", "tour", "pilot"];
+export const destinations = ["home", "approach", "products", "server", "campus", "tour", "pilot"];
 export const images = ["erp", "ax", "server-studio", "gpu-studio"];
 export const angles = [
   { name: "studio", en: "Studio", ko: "전체 모습" },

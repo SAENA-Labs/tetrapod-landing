@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { products, ui, type Locale } from "./catalog";
 import { destinations, images, site } from "./content";
+import { Campus } from "../campus/Campus";
 import { Decode } from "./Decode";
 import { Expedition } from "./Expedition";
 import { Hero } from "./Hero";
@@ -99,7 +100,9 @@ export function Landing() {
           <ServerDisplay lang={lang} paused={panel !== null} />
         </section>
 
-        <section className="prelude relative gutter">
+        <Campus lang={lang} paused={panel !== null} explore={atlas => show({ atlas })} />
+
+        <section id="review" tabIndex={-1} className="prelude relative gutter">
           <Ribbon aqua />
           <h2 className="title relative" data-rise="">{c.story}</h2>
           <div className="phone-copy">
