@@ -25,6 +25,20 @@ Open [localhost:3000](http://localhost:3000). The landing page requires no accou
 - **Plan a pilot** prepares a short, editable task description for team discussion. Copy the brief or save a local text file. No form data is submitted.
 - Use **Close** or Escape to leave a dialog. The system reduced-motion preference disables the opening motion and selects discrete product positions in the tour. A static view preserves access to the profiles and diagrams when WebGL is unavailable.
 
+## Company and Info
+
+The footer below **Ask AI** and the language switch shows the office address, representative, phone and email in the selected language. [Company data](src/ui/company.ts) supplies the landing page, navigation and contact links. Both **Menu** and the footer lead to five English pages.
+
+| Page | Route | Scope |
+| --- | --- | --- |
+| Service Status | `/info/status` | Public availability notice and optional browser checks. Results stay on the device. |
+| Trust & Safety | `/info/trust-and-safety` | Handling business data, human review and reporting a concern. |
+| Terms of Service | `/info/terms` | Website access, evaluation materials and product examples. |
+| Privacy Policy | `/info/privacy` | Browser storage, local drafts, exports and contact details. |
+| Community Guidelines | `/info/guidelines` | Sharing examples and discussing pilots responsibly. |
+
+The three [policy drafts](src/app/info/policies.ts) share a reader. See the [design observations and publication notes](docs/pogl-observations.md) for scope and open review items. Browser capability results cannot establish service uptime.
+
 ## City to silicon
 
 Scroll forward or backward to travel from an airliner cabin to a single silicon atom. The bottom row jumps to eight chapters. The arrow buttons visit individual viewpoints. With a control focused, use the left and right arrow keys. The side dots select views within a chapter. **Skip visit** goes directly to the next section.
