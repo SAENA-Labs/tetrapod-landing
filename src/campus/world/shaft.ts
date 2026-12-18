@@ -115,9 +115,10 @@ export function serviceCore(scene: T.Scene) {
   const pulse = new T.Group();
   glow(pulse,[0,0,0],.72,1.04,0xaa85ff,.97);
   group.add(pulse);
-  const runner = attach(group,new T.PointLight(0x9371ff,2.6,4.17,2));
+  const runner = attach(scene,new T.PointLight(0x9371ff,2.6,4.17,2));
   return (p: number, time: number, height: number) => {
     group.visible = p < 4.92;
+    runner.intensity = group.visible ? 2.6:0;
     const distance = T.MathUtils.clamp((76-height+2.78)/78.7,.021,.98);
     path.getPointAt(distance,flare.position);
     flare.position.z += .082;

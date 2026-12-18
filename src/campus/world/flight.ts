@@ -80,7 +80,7 @@ function cabin(scene: T.Scene) {
 
   // Eye adaptation: as the shutter moves the warm spill reaches both the
   // shade handle and the satin outer flange before the eye clears them.
-  const fill = attach(wall,new T.PointLight(0xffcd9d,.061,.93,2),[-.098,-.165,.236]);
+  const fill = attach(scene,new T.PointLight(0xffcd9d,.061,.93,2));
   return (camera: T.PerspectiveCamera,{p,x,y,aspect}: Shot) => {
     const progress = smooth(-3.97,-3.49,p);
     const dolly = smooth(-3.66,-3.14,p);
@@ -94,7 +94,7 @@ function cabin(scene: T.Scene) {
     wall.rotation.set(-.015*close,(-.084+.018*x)*close,-.035*close);
     shade.position.y = lerp(-.177,.257,progress);
     pane.uniforms.opening.value = close;
-    fill.position.y = -.199+.32*progress;
+    wall.localToWorld(fill.position.set(-.098,-.199+.32*progress,.236));
     fill.intensity = (.012 + .082*progress)*close;
   };
 }

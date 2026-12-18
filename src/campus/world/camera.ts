@@ -110,7 +110,7 @@ export function enter(
   const targetX = bearing(p)+lerp(-.09*officeDrift,-.27,smooth(3.02,3.27,p));
   const targetZ = axis(p)*(1-smooth(1.08,1.37,p)) + .21*smooth(3,3.31,p);
   const shift = rise(p)/(2*Math.tan(fov*Math.PI/360)*Math.max(1,z-targetZ));
-  tower.near = p < -3.12 ? .016 : .071;
+  tower.near = p < -3.12 ? .016 : (z>61 ? .38:.071);
   aim(tower,aspect,[dx,dy,z],[targetX,center(p),targetZ],fov,shift,bank(p));
   office.copy(tower,false);
   office.position.y -= 64.5;
