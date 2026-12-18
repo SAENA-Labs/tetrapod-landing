@@ -1,4 +1,4 @@
-"""B1 cold aisle with a 4U recess reserved for the interactive Mini Box."""
+"""B2 cold aisle with a 4U recess reserved for the interactive Mini Box."""
 from geometry import *
 
 

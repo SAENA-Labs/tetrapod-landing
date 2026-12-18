@@ -437,12 +437,14 @@ def save(room, out):
     for slot,batch in batches.items():
         commit(bvh,slot,batch)
     bpy.context.view_layer.update()
-    bpy.ops.wm.save_as_mainfile(filepath=str(dst / (room + ".blend")),
-                                compress=True, relative_remap=False)
     bpy.ops.export_scene.gltf(
         filepath=str(dst / (room + ".glb")), export_format='GLB',
         export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
         export_animations=False, export_lights=False, export_cameras=False,
         export_normals=True, export_texcoords=True, export_tangents=False,
         export_materials="EXPORT", export_extras=False)
+    from studio import prepare
+    prepare(room)
+    bpy.ops.wm.save_as_mainfile(filepath=str(dst / (room + ".blend")),
+                                compress=True, relative_remap=False)
 
