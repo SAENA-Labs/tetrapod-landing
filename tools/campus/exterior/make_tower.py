@@ -23,6 +23,7 @@ import tempfile
 import zlib
 
 import bpy
+from mathutils import Vector
 
 
 def destination():
@@ -519,6 +520,83 @@ def realize():
     return scene
 
 
+def presentation(scene):
+    """Source-file studio rig. The web camera, sun, and city live in Three."""
+    rig = bpy.data.collections.new("Dusk studio — Blender only")
+    scene.collection.children.link(rig)
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 96
+    scene.render.resolution_x = 1920
+    scene.render.resolution_y = 1080
+    scene.render.resolution_percentage = 100
+
+    def place(data, origin, target):
+        obj = bpy.data.objects.new(data.name, data)
+        rig.objects.link(obj)
+        obj.location = origin
+        obj.rotation_euler = (Vector(target)-Vector(origin)).to_track_quat('-Z','Y').to_euler()
+        return obj
+
+    # Parallel optical axes keep the architectural verticals straight.
+    def camera(name, distance, height, focal):
+        data = bpy.data.cameras.new(name)
+        data.lens = focal
+        data.clip_start, data.clip_end = .04, 2100
+        data.passepartout_alpha = .94
+        return place(data, (0, -distance, height), (0, 0, height))
+
+    scene.camera = camera("01 · Street elevation", 354, 62.5, 46)
+    camera("02 · Atrium approach", 52.5, 66.25, 38)
+    camera("03 · Upper terrace", 28, 66.25, 26)
+
+    # A warm rim from screen left, broad sky reflection and lobby bounce.
+    sun = bpy.data.lights.new("Warm rim", 'SUN')
+    sun.color = (1., .61, .36)
+    sun.energy, sun.angle = 3.6, .123
+    place(sun, (-81, 69, 86), (0, 0, 62))
+
+    def softbox(name, color, watts, size, origin, target):
+        light = bpy.data.lights.new(name, 'AREA')
+        light.shape = 'RECTANGLE'
+        light.size, light.size_y = size
+        light.color = color
+        light.energy = watts
+        place(light, origin, target)
+
+    softbox("City sky", (.59,.72,1.), 244000, (82,149), (59,-113,121), (0,0,74))
+    softbox("Bronze bounce", (1.,.61,.35), 93000, (43,85), (-67,-74,49), (0,0,54))
+    softbox("Forecourt", (1.,.69,.45), 8700, (30,16), (0,-43,9), (0,-14,5))
+
+    # A procedural dusk environment travels with the source, without HDRI files.
+    world = bpy.data.worlds.new("Dusk • graduated horizon")
+    scene.world = world
+    world.use_nodes = True
+    nodes, links = world.node_tree.nodes, world.node_tree.links
+    sky = nodes.get("Background")
+    sky.inputs["Strength"].default_value = 1.07
+    sky.location = (100,0)
+    coordinates = nodes.new("ShaderNodeTexCoord")
+    coordinates.location = (-1060,0)
+    axes = nodes.new("ShaderNodeSeparateXYZ")
+    axes.location = (-850,0)
+    remap = nodes.new("ShaderNodeMapRange")
+    remap.location = (-630,0)
+    remap.inputs['From Min'].default_value = -.265
+    remap.inputs['From Max'].default_value = .265
+    ramp = nodes.new("ShaderNodeValToRGB")
+    ramp.location = (-360,0)
+    colors = ramp.color_ramp
+    colors.interpolation = 'EASE'
+    colors.elements[0].color = rgb('323342')
+    colors.elements[1].color = rgb('566489')
+    for at, color in [(.20,'55546A'),(.30,'C68468'),(.38,'FCD5A8'),(.55,'E4BDC7'),(.76,'A4ADD2')]:
+        colors.elements.new(at).color = rgb(color)
+    links.new(coordinates.outputs["Generated"], axes.inputs["Vector"])
+    links.new(axes.outputs["Z"], remap.inputs["Value"])
+    links.new(remap.outputs["Result"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], sky.inputs["Color"])
+
+
 def export(out):
     curtain_wall(-15.8,14,12.4,6)
     curtain_wall( 15.8,14,12.4,6)
@@ -528,14 +606,15 @@ def export(out):
     atrium()
     crown()
     podium()
-    realize()
-    bpy.context.preferences.filepaths.save_version = 0
-    bpy.ops.wm.save_as_mainfile(filepath=str(out/'tower.blend'), compress=True)
+    scene = realize()
     bpy.ops.export_scene.gltf(
         filepath=str(out/'tower.glb'), export_format="GLB", export_yup=True,
         export_materials='EXPORT', export_normals=True, export_texcoords=True,
         export_animations=False, export_cameras=False, export_lights=False,
     )
+    presentation(scene)
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/'tower.blend'), compress=True)
 
 
 if __name__ == '__main__':
