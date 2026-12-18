@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { illustrations } from "./copy";
 import Figure, { type Lang } from "./Figure";
+import HalfAdder from "./HalfAdder";
 import s from "./Atlas.module.css";
 
 const steps = [
@@ -111,6 +112,7 @@ export default function Silicon({ lang }: { lang: Lang }) {
             : "One way to build XOR tests whether just one input is high. The two transistors in the drawing perform one inversion used in that test."}</p>
         </div>
       </div>
+      <HalfAdder x={x} onChange={setX} lang={lang} />
       <div className={s.subhead}>
         <p className={s.code}>{ko ? "개념 렌더링  /  확대 순서" : "Concept renderings  /  At three scales"}</p>
         <h3>{ko ? "패키지에서 스위치까지" : "From package to switch"}</h3>
