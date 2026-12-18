@@ -29,9 +29,18 @@ Open [localhost:3000](http://localhost:3000). The landing page requires no accou
 
 Scroll forward or backward to travel from an airliner cabin to a single silicon atom. The bottom row jumps to eight chapters. The arrow buttons visit individual viewpoints. With a control focused, use the left and right arrow keys. The side dots select views within a chapter. **Skip visit** goes directly to the next section.
 
-At the AX Software desk, choose **Read the draft** for a larger localized example. The fictional order and ledger show different quantities. A human reviewer must check the receiving log. The visit follows a GPU in the proposed Mini Box server. The final magnifications illustrate semiconductor concepts. GPU AC research appears separately in the product tour.
+At the AX Software desk, choose **Read the draft** for a larger localized example. The fictional order and ledger show different quantities. A human reviewer must check the receiving log. The visit follows a commercial GPU in the proposed Mini Box server. The final magnifications illustrate semiconductor concepts. Open the GPU AC link for a separate tour of fixed weights in silicon.
 
 The visit runs in real time in Three.js. If the graphics context is unavailable, a short summary keeps the AX draft and the link to the next section accessible. Reduced motion selects fixed views. See [the production notes](docs/campus.md) for the eight production passes and source assets.
+
+## Interactive product architecture
+
+Select a product’s detail view to change the evidence, job or hardware component. The [architecture guide](docs/product-architecture.md) explains the examples and their public references. The existing [SeeCode flow diagrams](docs/diagrams/README.md) remain available alongside the new interactive 2D views.
+
+- **ERP Connector** compares ERP mappings and six proposed industry add-ons. Try a different source system and look at the fields needed to reconcile a purchase.
+- **AX Software** connects shared and role-specific adapters with evidence retrieval and review. Changing the role changes which question the example asks.
+- **Local inference** appears on the landing page and in the AX and server details. Explore the placement of model weights and how demand varies with the workload. This example covers existing on-site servers as well as the sLLM Mini Box.
+- **GPU AC** opens a [seven-stop tour](docs/accelerator.md). Vary the binary input at the last stop to see a constant coefficient at work. The board view explains the purpose of the ASIC, evaluation PCB, FPGA and firmware.
 
 ## Products and diagrams
 
