@@ -1,0 +1,212 @@
+"use client";
+
+import Image from "next/image";
+import { useId, useRef, useState } from "react";
+import { flows, illustrations, products, sections, specs, type Section } from "./copy";
+import Figure, { type Lang } from "./Figure";
+import Silicon from "./Silicon";
+import s from "./Atlas.module.css";
+
+type Props = { lang: Lang; index: number };
+type Navigate = (next: Section, focus?: boolean) => void;
+
+function Hardware({ lang, index, go }: Props & { go: Navigate }) {
+  const ko = lang === "ko";
+  const server = index === 2;
+  const kind = server ? "server" : "card";
+  const text = illustrations[kind][lang];
+  const [selected, setSelected] = useState(server ? 1 : 2);
+  const selectId = useId();
+
+  return (
+    <>
+      <div className={s.split}>
+        <div className={s.instrument}>
+          <Figure lang={lang} kind={kind} active={selected} onSelect={setSelected}
+            title={text.title} label={text.label} caption={text.caption} />
+        </div>
+        <div className={s.context}>
+          <p className={s.code}>{products[index][lang]}</p>
+          <h3>{text.headline}</h3>
+          <p className={s.body}>{text.body}</p>
+          <div className={s.parts} role="group" aria-label={ko ? "부품 선택" : "Select a component"}>
+            {text.parts.map(([part, detail], i) =>
+              <div key={part} data-current={i===selected}>
+                <button type="button" aria-pressed={i===selected} aria-controls={selectId + i} onClick={() => setSelected(i)}>
+                  <span>0{i+1}</span>{part}<span aria-hidden="true">{i===selected ? "−" : "+"}</span>
+                </button>
+                <p id={selectId + i} hidden={i!==selected} className={s.body}>{detail}</p>
+              </div>)}
+          </div>
+          <p className={s.sr} aria-live="polite">{text.parts[selected].join(". ")}</p>
+          <button type="button" className={s.jump} onClick={() => go(server ? "flow" : "silicon", true)}>
+            {server ? ko ? "추론 요청 따라가기" : "Follow a request" : ko ? "트랜지스터까지 확대" : "Explore the transistors"}
+            <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </div>
+      <div className={s.outro}>
+        <div>
+          <h4>{text.detail}</h4>
+          {server && <dl className={s.specs}>
+            {specs.map(row => <div key={row.en}>
+              <dt>{row[lang]}</dt><dd>{row.value}{row.cores && (ko ? " · " + row.cores + "코어" : " · " + row.cores + " cores")}</dd>
+            </div>)}
+          </dl>}
+          <p className={s.body}>{text.note}</p>
+        </div>
+        <figure>
+          <div className={s.image}>
+            <Image fill unoptimized src={server ? "/photography/server-installed.webp" : "/photography/gpu-studio.webp"}
+              sizes="(max-width:800px) 94vw, 44vw" alt={server
+                ? ko ? "사내 서버 랙에 설치한 sLLM Mini Box의 개념 렌더링" : "Concept rendering of the sLLM Mini Box mounted in a server rack"
+                : ko ? "가로 방열핀과 PCIe 접점이 보이는 GPU AC의 개념 렌더링" : "GPU AC concept rendering with parallel cooling fins and PCIe contacts"} />
+          </div>
+          <figcaption className={s.code}>{server
+            ? ko ? "랙 설치 예시  /  개념 렌더링" : "Rack installation  /  Concept rendering"
+            : ko ? "팬 없는 카드  /  개념 렌더링" : "Fanless card  /  Concept rendering"}</figcaption>
+        </figure>
+      </div>
+    </>
+  );
+}
+
+function Diagram({ lang, index, mode }: Props & { mode: "flow" | "layers" }) {
+  const item = products[index];
+  const src = '/diagrams/' + item.id + '-' + mode + '-' + lang + '.html';
+  const name = item.name + " · " + sections[mode][lang];
+  const ko = lang === "ko";
+  return (
+    <figure className={s.diagram}>
+      <iframe key={src} src={src} title={name} allow="fullscreen" />
+      <figcaption>
+        <span>SeeCode</span>
+        <a href={src} target="_blank" rel="noopener noreferrer">
+          {ko ? "새 탭에서 크게 보기" : "Open full diagram"} ↗
+        </a>
+      </figcaption>
+    </figure>
+  );
+}
+
+function ReviewExample({ lang, index }: Props) {
+  const ko = lang === "ko";
+  const [alternate, setAlternate] = useState(false);
+  const erp = index===0;
+  const choices = erp
+    ? ko ? ["원장 22개", "원장 24개"] : ["Ledger 22", "Ledger 24"]
+    : ko ? ["보류 예시", "승인 예시"] : ["Hold example", "Approval example"];
+  let result: string;
+  if (erp) {
+    result = alternate
+      ? ko ? "차이 0개. 원장과 주문 수량이 일치해 담당자 검토로 넘어갑니다." : "Difference of 0. Quantities match and the case goes to a reviewer."
+      : ko ? "차이 2개. 담당자가 입고 기록을 확인할 때까지 예외로 보류합니다." : "Difference of 2. The exception stays on hold while the buyer checks the delivery record.";
+  } else {
+    result = alternate
+      ? ko ? "검토 기록에 승인과 근거를 남깁니다. 주문이나 원장의 수량은 바뀌지 않습니다." : "The review records approval and its supporting evidence. The order and ledger quantities stay unchanged."
+      : ko ? "검토 기록에 보류 사유를 남깁니다. 이 사례에서는 입고 증빙이 더 필요합니다." : "The review records a hold. In this example the receiving team still needs to provide evidence.";
+  }
+  return (
+    <div className={s.scenario}>
+      <p className={s.code}>{ko ? "가상 사례  /  결과 비교" : "Fictional case  /  Compare outcomes"}</p>
+      <div role="group" className={s.probes} aria-label={ko ? "예시 선택" : "Choose a scenario"}>
+        {choices.map((option, i) => <button key={i} type="button" aria-pressed={Boolean(i)===alternate}
+          onClick={() => setAlternate(Boolean(i))}>{option}</button>)}
+      </div>
+      <p className={s.body} aria-live="polite">{result}</p>
+    </div>
+  );
+}
+
+function Flow({ index, lang, go }: Props & { go: Navigate }) {
+  const example = flows[index][lang];
+  const ko = lang==="ko";
+  return (
+    <div className={s.split}>
+      <Diagram index={index} lang={lang} mode="flow" />
+      <div className={s.context}>
+        <p className={s.code}>{ko ? "작동 예시  /  제안 흐름" : "Worked example  /  Proposed flow"}</p>
+        <h3>{example.title}</h3>
+        <ol className={s.flowSteps}>
+          {example.steps.map(([step, detail], i) =>
+            <li key={i}>
+              <span>0{i+1}</span>
+              <div><h4>{step}</h4><p className={s.body}>{detail}</p></div>
+            </li>)}
+        </ol>
+        {index < 2
+          ? <ReviewExample index={index} lang={lang} />
+          : <button type="button" className={s.jump} onClick={() => go(index===3 ? "silicon" : "parts", true)}>
+              {index===3 ? ko ? "고정 가중치 실습" : "Try a fixed weight" : ko ? "서버 내부 보기" : "Inspect the server"}
+              <span aria-hidden="true">↗</span>
+            </button>}
+      </div>
+    </div>
+  );
+}
+
+function Reader({ index, lang }: Props) {
+  const ko = lang==="ko";
+  const product = products[index];
+  const tabs: Section[] = index===3 ? ["parts", "silicon", "layers", "flow"]
+    : index===2 ? ["parts", "layers", "flow"] : ["flow"];
+  const [active, setActive] = useState<Section>(tabs[0]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Partial<Record<Section, HTMLButtonElement | null>>>({});
+  const uid = useId();
+  const hardware = tabs.length>1;
+
+  const go: Navigate = (next, focus = false) => {
+    setActive(next);
+    if (scroller.current) scroller.current.scrollTop = 0;
+    if (focus) tabRefs.current[next]?.focus({ preventScroll: true });
+  };
+
+  return (
+    <div ref={scroller} lang={lang} className={s.atlas}>
+      <div className={s.reader}>
+        <header className={s.header}>
+          <div className={s.identity}>
+            <span className={s.code}>TETRAPOD  /  0{index+1}</span>
+            <h2>{product.name}</h2>
+          </div>
+          {hardware ? (
+            <div className={s.tabs} role="tablist" aria-label={ko ? "상세 보기" : "Detail views"}
+              onKeyDown={e => {
+                const current = tabs.indexOf(active);
+                const next = e.key==="ArrowRight" ? (current+1) % tabs.length
+                  : e.key==="ArrowLeft" ? (current+tabs.length-1) % tabs.length
+                  : e.key==="Home" ? 0 : e.key==="End" ? tabs.length-1 : -1;
+                if (next===-1) return;
+                e.preventDefault();
+                e.stopPropagation();
+                go(tabs[next], true);
+              }}>
+              {tabs.map(tab =>
+                <button key={tab} ref={el => { tabRefs.current[tab] = el; }} type="button" role="tab"
+                  id={uid+tab} aria-controls={uid+"pane-"+tab} aria-selected={active===tab}
+                  tabIndex={active===tab ? 0 : -1} onClick={() => go(tab)}>{sections[tab][lang]}</button>)}
+            </div>
+          ) : <span className={s.code}>{product[lang]}  /  {sections.flow[lang]}</span>}
+        </header>
+        {tabs.map(tab => (
+          <section key={tab} id={uid+"pane-"+tab} className={s.panel}
+            hidden={tab!==active} role={hardware ? "tabpanel" : undefined}
+            aria-labelledby={hardware ? uid+tab : undefined}
+            aria-label={hardware ? undefined : sections.flow[lang]}>
+            {active===tab && (
+              tab==="parts" ? <Hardware index={index} lang={lang} go={go} />
+                : tab==="silicon" ? <Silicon lang={lang} />
+                : tab==="flow" ? <Flow index={index} lang={lang} go={go} />
+                : <Diagram index={index} lang={lang} mode="layers" />
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Atlas({ lang, index }: Props) {
+  return <Reader key={index} lang={lang} index={index} />;
+}
