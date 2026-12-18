@@ -32,7 +32,7 @@ function lattice() {
   return { sites,bonds };
 }
 
-function enamel(wire: boolean, background: boolean) {
+function densityShell(wire: boolean, background: boolean) {
   return new T.ShaderMaterial({
     uniforms: {
       reveal: { value:1 }, bond: { value:wire ? 1:0 },
@@ -52,7 +52,7 @@ function enamel(wire: boolean, background: boolean) {
         cutaway = mix(1.,cutaway,smoothstep(-.16,1.,front)*distant);
         float attenuation = smoothstep(.67,2.1,length(middle-cameraPosition));
         float opacity = reveal * cutaway * mix(1.,attenuation,distant);
-        strength = opacity*mix(1.,.68,distant);
+        strength = opacity*mix(1.,.54,distant);
         vec4 world = pose * vec4(position*opacity,1.);
         surface=world.xyz;
         mat3 basis = mat3(pose);
@@ -70,31 +70,44 @@ function enamel(wire: boolean, background: boolean) {
         vec3 n = normalize(axis);
         vec3 v = normalize(cameraPosition-surface);
         vec3 r = reflect(-v,n);
-        float edge = pow(1.-max(0.,dot(n,v)),2.3);
-        float diffuse = max(dot(n,normalize(vec3(-.54,.82,.37))),0.);
-        float dark = smoothstep(-.37,.54,n.y);
-        float strip = smoothstep(.12,.36,r.y)*(1.-smoothstep(.43,.61,r.y));
-        vec3 c = mix(vec3(.045,.029,.074),vec3(.22,.219,.294),dark);
-        c += vec3(.24,.233,.305)*diffuse + vec3(.343,.236,.51)*edge;
-        c *= 1.-.37*bond;
-        c += vec3(1.62,1.65,2.1)*softbox(r,vec3(-.72,.97,.36+shift),15.);
-        c += vec3(1.89,.91,.56)*softbox(r,vec3(-.82,.28,-.62),13.);
-        c += vec3(.43,.31,1.17)*softbox(r,vec3(.77,-.49,-.45),10.);
-        c += vec3(.136,.201,.38)*strip;
-        c += vec3(.83,.71,1.)*edge*edge;
-        float haze = exp(-.0091*dot(surface,surface));
-        gl_FragColor=vec4(c*strength*haze,1.);
+        // A neutral density surface with a thin specular rim. The small
+        // warmer source gives the central tetrahedron a readable profile.
+        float facing = clamp(dot(n,v),0.,1.);
+        float edge = pow(1.-facing,3.2);
+        float diffuse = .5+.5*dot(n,normalize(vec3(-.54,.82,.37)));
+        float indirect = .5+.5*n.y;
+        vec3 c = mix(vec3(.019,.024,.026),vec3(.131,.171,.207),indirect);
+        c += vec3(.184,.192,.198)*diffuse*diffuse;
+        c *= 1.-.58*bond;
+        float primary = softbox(r,vec3(-.74,.96,.39+shift),8.);
+        float rim = softbox(r,vec3(.36,-.41,-.81),5.);
+        float reflection = softbox(r,vec3(-.37,.78,.53+shift),72.);
+        c += vec3(.56,.62,.68)*primary + vec3(.86,.55,.28)*rim;
+        c += vec3(.93,.97,1.)*.62*reflection;
+        c += (.32+.42*bond)*edge*vec3(.78,.87,.89);
+        float grain = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+        float haze = exp(-.017*dot(surface,surface));
+        c *= (.966+.062*grain)*strength*haze;
+        vec3 depth = vec3(.006,.009,.013)*(1.-haze);
+        gl_FragColor=vec4(c+depth,1.);
       }`,
   });
 }
 
 function network(parent: T.Group, sites: Site[], bonds: Bond[], outer: boolean) {
-  const atoms = enamel(false,outer);
-  const links = enamel(true,outer);
-  const radius = outer ? .234:.291;
+  const atoms = densityShell(false,outer);
+  const links = densityShell(true,outer);
+  const radius = outer ? .246:.312;
   const spheres = repeat(parent,new T.SphereGeometry(radius,outer ? 15:42,outer ? 10:27),
     atoms,sites.length,(part,i) => part.position.copy(sites[i]));
-  const struts = repeat(parent,new T.CylinderGeometry(outer ? .044:.111,outer ? .044:.183,1,outer ? 6:24),
+  // A bond narrows between the atoms and merges into both density
+  // surfaces symmetrically. The lattice coordinates remain unchanged.
+  const profile = outer ? new T.CylinderGeometry(.042,.042,1,7)
+    : new T.LatheGeometry(Array.from({length:25},(_,i)=>{
+      const y=i/24-.5;
+      return new T.Vector2(.076+.141*Math.pow(Math.min(1,Math.abs(y)/.38),4),y);
+    }),32);
+  const struts = repeat(parent,profile,
     links,bonds.length,(part,i)=>{
       const [a,b] = bonds[i];
       const dir = b.clone().sub(a);
@@ -112,9 +125,11 @@ function network(parent: T.Group, sites: Site[], bonds: Bond[], outer: boolean) 
 // A visual probability density, not electron trajectories or a wavefunction
 // simulation. Integrate through the volume and then add sparse samples of
 // its diffuse outer envelope; the view can move around the field.
-function probability(scene: T.Scene,noise: T.Texture) {
+function probability(scene: T.Scene,noise: T.Texture,orientation:T.Quaternion) {
   const cloud = node(scene,0,0,0);
-  const uniforms = { field:{value:noise}, clock:{value:0}, amount:{value:0} };
+  const inverse = new T.Matrix4().makeRotationFromQuaternion(orientation).transpose();
+  const uniforms = { field:{value:noise}, clock:{value:0}, amount:{value:0},
+    localAxes:{value:new T.Matrix3().setFromMatrix4(inverse)} };
   const material = new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader: `
@@ -127,6 +142,7 @@ function probability(scene: T.Scene,noise: T.Texture) {
       varying vec3 pos;
       uniform sampler2D field;
       uniform float clock, amount;
+      uniform mat3 localAxes;
       float gauss(float p,float scale) {
         return exp(-p*p*scale);
       }
@@ -145,24 +161,33 @@ function probability(scene: T.Scene,noise: T.Texture) {
         float extent = sqrt(max(0.,1.-b*b));
         float scatter = fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
         vec3 sum = vec3(0.);
-        vec3 drift = .152*vec3(sin(.11*clock),cos(.117*clock),sin(.173*clock));
+        vec3 drift = .113*vec3(sin(.11*clock),cos(.117*clock),sin(.173*clock));
+        float through = 1.;
         for (int i=0;i<18;i++) {
           float z = (2.*(float(i)+scatter)/18.-1.)*extent;
           vec3 q = foot + z*dir;
           float r = length(q);
           float grain = .61*valueNoise(q*6.+drift) + .39*valueNoise(q*23.-drift);
-          float shell = r+.056*(grain-.5);
-          float falloff = .57+.82*grain;
-          vec3 density = vec3(.505,.344,.715)*gauss(shell-.229,61.);
-          density += vec3(.196,.233,.505)*gauss(shell-.524,58.);
-          density += vec3(.152,.117,.081)*gauss(shell-.804,143.);
-          density += vec3(.064,.074,.151)*gauss(r,4.);
-          sum += falloff*density;
+          float shell = r+.047*(grain-.5);
+          vec3 axis = localAxes*q/max(.0001,r);
+          float tetra = clamp(.5+2.598*axis.x*axis.y*axis.z,0.,1.);
+          // Preserve the four bond directions as the shell is isolated,
+          // then soften them into a radial cloud in the final frame.
+          float direction = mix(.48+.94*tetra,1.,amount);
+          float inner = gauss(shell-.158,115.);
+          float middle = gauss(shell-.416,61.);
+          float outer = gauss(shell-.717,49.)*direction;
+          float density = (.31+1.38*grain)*extent/9.;
+          vec3 scatterColor = vec3(.36,.46,.61)*middle + vec3(.53,.63,.74)*inner
+                            + vec3(.33,.27,.176)*outer;
+          sum += scatterColor*through*density;
+          through *= exp(-.86*density*(inner+middle+.73*outer));
         }
-        sum *= extent*.137*(.84+.31*scatter);
-        vec3 nucleus = vec3(1.,.46,.171)*(.53*gauss(b,65.)+.82*gauss(b,1490.));
-        nucleus += vec3(1.,.77,.53)*8.*gauss(b,17067.);
-        gl_FragColor = vec4(amount*(sum+nucleus),1.);
+        sum *= 1.25*(.82+.36*scatter);
+        vec3 nucleus = vec3(.93,.63,.29)*(.54*gauss(b,99.)+.81*gauss(b,1230.));
+        nucleus += vec3(1.,.91,.77)*4.4*gauss(b,14572.);
+        float edge = 1.-smoothstep(.8,1.,b);
+        gl_FragColor = vec4(amount*(sum*edge+nucleus),1.);
       }`,
   });
   attach(cloud,new T.Mesh(new T.SphereGeometry(1,42,27),material))
@@ -173,7 +198,8 @@ function probability(scene: T.Scene,noise: T.Texture) {
     const angle = rng()*tau;
     const u = rng()*2-1;
     const e = Math.sqrt(1-u*u);
-    const radius = .42*(.19+.586*rng()+.196*(rng()-.5));
+    const shell = rng();
+    const radius = .42*((shell<.14 ? .158 : shell<.55 ? .416:.717)+.153*(rng()+rng()-1));
     samples[i] = radius*Math.sin(angle)*e;
     samples[i+1] = radius*Math.cos(angle)*e;
     samples[i+2] = radius*u;
@@ -187,15 +213,15 @@ function probability(scene: T.Scene,noise: T.Texture) {
       void main(){
         hue=length(position)*2.6;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-        gl_PointSize=1.51;
+        gl_PointSize=1.32;
       }`,
     fragmentShader:`
       uniform float amount;
       varying float hue;
       void main(){
         float d=distance(gl_PointCoord,vec2(.5));
-        vec3 c=mix(vec3(.41,.33,.7),vec3(.97,.66,.36),smoothstep(.52,.92,hue));
-        gl_FragColor=vec4(c*(1.-smoothstep(.06,.54,d)),.41*amount);
+        vec3 c=mix(vec3(.48,.66,.81),vec3(.89,.71,.51),smoothstep(.52,.92,hue));
+        gl_FragColor=vec4(c*(1.-smoothstep(.06,.54,d)),.287*amount);
       }`,
   });
   attach(cloud,new T.Points(latticeDust,shade));
@@ -212,14 +238,13 @@ const orbit = curve([8.5,1.2],[8.92,.64],[9.37,.034],[9.55,-.034],[10,-.264]);
 const elevation = curve([8.5,.102],[8.87,.256],[9.43,.239],[9.74,.102],[10,-.098]);
 
 export function crystal(scene: T.Scene,noise: T.Texture) {
-  scene.background = new T.Color(0x05040a);
+  scene.background = new T.Color(0x070a0f);
   const hub = node(scene,0,0,0);
   const root = new T.Vector3();
   const { sites,bonds } = lattice();
   const rest = network(hub,sites,bonds,true);
   const nearest = network(hub,four,four.map(v=>[root,v]),false);
   const center = network(hub,[root],[],false);
-  const density = probability(scene,noise);
 
   // The last four bonds around silicon form the same regular tetrahedron
   // as the four legs on the homepage. Keep them geometrically accurate,
@@ -227,6 +252,7 @@ export function crystal(scene: T.Scene,noise: T.Texture) {
   const align = new T.Quaternion().setFromUnitVectors(four[0].clone().normalize(),up);
   const front = four[1].clone().applyQuaternion(align);
   hub.quaternion.setFromAxisAngle(up,-Math.atan2(front.x,front.z)+.167).multiply(align);
+  const density = probability(scene,noise,hub.quaternion);
   return (camera: T.PerspectiveCamera, {p,x,y,t,aspect}: Shot) => {
     const close = smooth(9.53,9.879,p);
     const portrait = 1-smooth(.51,1.31,aspect);
