@@ -40,7 +40,7 @@ function Hardware({ lang, index, go }: Props & { go: Navigate }) {
           </div>
           <p className={s.sr} aria-live="polite">{text.parts[selected].join(". ")}</p>
           <button type="button" className={s.jump} onClick={() => go(server ? "flow" : "silicon", true)}>
-            {server ? ko ? "추론 요청 따라가기" : "Follow a request" : ko ? "트랜지스터까지 확대" : "Explore the transistors"}
+            {server ? ko ? "요청 처리 과정 보기" : "Follow a request" : ko ? "트랜지스터까지 확대해 보기" : "Explore the transistors"}
             <span aria-hidden="true">↗</span>
           </button>
         </div>
@@ -59,12 +59,12 @@ function Hardware({ lang, index, go }: Props & { go: Navigate }) {
           <div className={s.image}>
             <Image fill unoptimized src={server ? "/photography/server-installed.webp" : "/photography/gpu-studio.webp"}
               sizes="(max-width:800px) 94vw, 44vw" alt={server
-                ? ko ? "사내 서버 랙에 설치한 sLLM Mini Box의 개념 렌더링" : "Concept rendering of the sLLM Mini Box mounted in a server rack"
-                : ko ? "가로 방열핀과 PCIe 접점이 보이는 GPU AC의 개념 렌더링" : "GPU AC concept rendering with parallel cooling fins and PCIe contacts"} />
+                ? ko ? "사내 서버실의 랙에 장착한 sLLM Mini Box" : "The sLLM Mini Box mounted in a server rack"
+                : ko ? "가로로 나란히 놓인 방열핀과 PCIe 접점이 보이는 GPU AC" : "GPU AC with parallel cooling fins and PCIe contacts"} />
           </div>
           <figcaption className={s.code}>{server
-            ? ko ? "랙 설치 예시  /  개념 렌더링" : "Rack installation  /  Concept rendering"
-            : ko ? "팬 없는 카드  /  개념 렌더링" : "Fanless card  /  Concept rendering"}</figcaption>
+            ? ko ? "sLLM Mini Box  /  랙 장착 예시" : "sLLM Mini Box  /  Rack installation"
+            : ko ? "GPU AC  /  방열판과 PCIe 접점" : "GPU AC  /  Heatsink and PCIe contacts"}</figcaption>
         </figure>
       </div>
     </>
@@ -94,17 +94,17 @@ function ReviewExample({ lang, index }: Props) {
   const [alternate, setAlternate] = useState(false);
   const erp = index===0;
   const choices = erp
-    ? ko ? ["원장 22개", "원장 24개"] : ["Ledger 22", "Ledger 24"]
-    : ko ? ["보류 예시", "승인 예시"] : ["Hold example", "Approval example"];
+    ? ko ? ["원장 수량 22개", "원장 수량 24개"] : ["Ledger 22", "Ledger 24"]
+    : ko ? ["결재 보류", "승인"] : ["Hold example", "Approval example"];
   let result: string;
   if (erp) {
     result = alternate
-      ? ko ? "차이 0개. 원장과 주문 수량이 일치해 담당자 검토로 넘어갑니다." : "Difference of 0. Quantities match and the case goes to a reviewer."
-      : ko ? "차이 2개. 담당자가 입고 기록을 확인할 때까지 예외로 보류합니다." : "Difference of 2. The exception stays on hold while the buyer checks the delivery record.";
+      ? ko ? "발주서와 원장 모두 24개입니다. 담당자가 대조 결과를 검토합니다." : "Difference of 0. Quantities match and the case goes to a reviewer."
+      : ko ? "원장에 기록된 수량이 발주서보다 2개 적습니다. 구매 담당자가 입고 내역을 확인할 때까지 처리를 보류합니다." : "Difference of 2. The exception stays on hold while the buyer checks the delivery record.";
   } else {
     result = alternate
-      ? ko ? "검토 기록에 승인과 근거를 남깁니다. 주문이나 원장의 수량은 바뀌지 않습니다." : "The review records approval and its supporting evidence. The order and ledger quantities stay unchanged."
-      : ko ? "검토 기록에 보류 사유를 남깁니다. 이 사례에서는 입고 증빙이 더 필요합니다." : "The review records a hold. In this example the receiving team still needs to provide evidence.";
+      ? ko ? "결재자가 보고서를 승인하고 근거를 남깁니다. 발주서와 원장의 수량은 그대로입니다." : "The review records approval and its supporting evidence. The order and ledger quantities stay unchanged."
+      : ko ? "입고를 확인할 자료가 부족해 결재를 보류합니다. 결재자는 보류 사유와 필요한 서류를 기록합니다." : "The review records a hold. In this example the receiving team still needs to provide evidence.";
   }
   return (
     <div className={s.scenario}>
@@ -125,7 +125,7 @@ function Flow({ index, lang, go }: Props & { go: Navigate }) {
     <div className={s.split}>
       <Diagram index={index} lang={lang} mode="flow" />
       <div className={s.context}>
-        <p className={s.code}>{ko ? "작동 예시  /  제안 흐름" : "Worked example  /  Proposed flow"}</p>
+        <p className={s.code}>{ko ? "가상 사례  /  처리 과정" : "Fictional example  /  Proposed flow"}</p>
         <h3>{example.title}</h3>
         <ol className={s.flowSteps}>
           {example.steps.map(([step, detail], i) =>
@@ -137,7 +137,7 @@ function Flow({ index, lang, go }: Props & { go: Navigate }) {
         {index < 2
           ? <ReviewExample index={index} lang={lang} />
           : <button type="button" className={s.jump} onClick={() => go(index===3 ? "silicon" : "parts", true)}>
-              {index===3 ? ko ? "고정 가중치 실습" : "Try a fixed weight" : ko ? "서버 내부 보기" : "Inspect the server"}
+              {index===3 ? ko ? "고정 가중치로 계산해 보기" : "Try a fixed weight" : ko ? "서버 내부 보기" : "Inspect the server"}
               <span aria-hidden="true">↗</span>
             </button>}
       </div>

@@ -9,17 +9,17 @@ const steps = [
   {
     image: "asic",
     en: ["The package", "The proposed application-specific integrated circuit (ASIC) would sit on a package substrate. Its fine contacts fan out to the coarser wiring of the PCIe board."],
-    ko: ["추론 칩 패키지", "특정 연산에 맞춰 설계하는 주문형 반도체(ASIC)를 패키지 기판에 올리는 구상입니다. 기판이 칩의 미세한 접점을 PCIe 보드의 더 넓은 배선에 연결합니다."],
+    ko: ["추론 칩 패키지", "AI 추론에 필요한 연산을 맡을 주문형 반도체(ASIC)를 패키지 기판 위에 올리는 구상입니다. 이 기판은 칩의 미세한 접점과 PCIe 보드의 넓은 배선을 이어 줍니다."],
   },
   {
     image: "die",
     en: ["One die", "The die is a single piece of silicon. Groups of logic cells could combine each input with a fixed coefficient. Metal routes carry the resulting terms to an adder."],
-    ko: ["실리콘 다이", "다이는 회로를 만든 실리콘 조각입니다. 여러 논리 셀이 입력에 고정 가중치를 적용하고, 금속 배선이 각각의 결과를 덧셈기로 전달하는 구조를 연구합니다."],
+    ko: ["실리콘 다이", "다이는 회로를 새긴 실리콘 조각입니다. 논리 셀에서 입력값에 고정 가중치를 곱한 뒤 금속 배선을 따라 덧셈기로 결과를 보내는 구조를 연구합니다."],
   },
   {
     image: "transistor",
     en: ["A logic cell", "Transistors form switches. A pair can invert one bit. More complex arrangements perform operations such as addition. One weight can involve many devices and connections."],
-    ko: ["논리 셀과 트랜지스터", "트랜지스터는 스위치처럼 작동합니다. 두 개를 조합하면 비트 하나를 반전할 수 있습니다. 더 복잡한 조합으로 덧셈을 구현합니다. 가중치 하나를 계산하는 데 여러 소자와 배선이 쓰일 수 있습니다."],
+    ko: ["논리 셀과 트랜지스터", "스위치처럼 작동하는 트랜지스터 두 개를 연결하면 0을 1로, 1을 0으로 바꿀 수 있습니다. 이런 회로를 더 연결하면 덧셈도 가능합니다. 가중치 하나를 적용하는 데도 여러 트랜지스터와 배선이 쓰일 수 있습니다."],
   },
 ];
 
@@ -79,7 +79,7 @@ export default function Silicon({ lang }: { lang: Lang }) {
           <p className={s.code}>{ko ? "교육용 예시  /  고정 가중치 3" : "Worked example  /  Fixed weight 3"}</p>
           <h3>{ko ? "배선으로 3을 곱하는 방법" : "How wiring can multiply by three"}</h3>
           <p className={s.body}>{ko
-            ? "입력 x를 두 경로로 보냅니다. 한쪽은 그대로 두고 다른 쪽은 이진수 한 자리 왼쪽으로 연결하면 2x가 됩니다. 두 값을 더하는 배선이 가중치 3을 구현합니다."
+            ? "입력값 x를 두 갈래로 보냅니다. 한쪽은 그대로 두고, 다른 쪽은 각 비트를 왼쪽으로 한 칸씩 옮겨 연결합니다. 그러면 값이 두 배가 됩니다. 두 경로의 값을 더하면 언제나 x + 2x, 즉 3x가 됩니다."
             : "Send x down two paths. Wire one copy one binary place to the left to make 2x. Adding the two copies implements a fixed weight of 3."}</p>
           <div className={s.workbench}>
             <div className={s.equation} aria-live="polite" aria-atomic="true">
@@ -87,7 +87,7 @@ export default function Silicon({ lang }: { lang: Lang }) {
               <small>3 × {x}</small>
             </div>
             <label className={s.activation}>
-              <span>{ko ? "입력 활성값 x" : "Input activation x"}</span>
+              <span>{ko ? "입력값 x" : "Input activation x"}</span>
               <input type="range" min="0" max="7" step="1" value={x}
                 onKeyDown={e => e.stopPropagation()} onChange={e => setX(e.target.valueAsNumber)} />
               <span>{x}</span>
@@ -101,21 +101,21 @@ export default function Silicon({ lang }: { lang: Lang }) {
               <span>{ko ? "올림" : "Carry"} = {a & b}</span>
             </div>
           </div>
-          <p className={s.code}>{ko ? "최하위 비트의 반전" : "Invert the lowest input bit"}</p>
+          <p className={s.code}>{ko ? "맨 오른쪽 비트 뒤집기" : "Invert the lowest input bit"}</p>
           <div className={s.switches}>
-            <button type="button" onClick={() => setX(x ^ 1)}>{ko ? "마지막 비트 바꾸기" : "Flip the last bit"}</button>
+            <button type="button" onClick={() => setX(x ^ 1)}>{ko ? "비트 바꾸기" : "Flip the last bit"}</button>
             <span>NOT {b} = {inverted}</span>
           </div>
           <p className={s.body} aria-live="polite">{state}</p>
           <p className={s.note}>{ko
-            ? "XOR을 만드는 방법 중 하나는 두 입력 중 한쪽만 1인지 확인하는 것입니다. 이때 필요한 반전 연산 하나를 그림의 두 트랜지스터가 맡습니다."
+            ? "XOR은 두 입력 중 하나만 1일 때 1을 출력합니다. 이 예시에서는 그림 속 트랜지스터 두 개로 한쪽 입력을 뒤집어 XOR 계산에 씁니다."
             : "One way to build XOR tests whether just one input is high. The two transistors in the drawing perform one inversion used in that test."}</p>
         </div>
       </div>
       <HalfAdder x={x} onChange={setX} lang={lang} />
       <div className={s.subhead}>
-        <p className={s.code}>{ko ? "개념 렌더링  /  확대 순서" : "Concept renderings  /  At three scales"}</p>
-        <h3>{ko ? "패키지에서 스위치까지" : "From package to switch"}</h3>
+        <p className={s.code}>{ko ? "칩 내부  /  단계별 확대" : "Inside the chip  /  Three levels of detail"}</p>
+        <h3>{ko ? "패키지에서 트랜지스터까지" : "From package to switch"}</h3>
       </div>
       <ol className={s.photoSequence}>
         {steps.map(({ image, ...text }, i) => (
@@ -133,10 +133,10 @@ export default function Silicon({ lang }: { lang: Lang }) {
         <h4>{ko ? "계산 중 바뀌는 값" : "What can change during inference"}</h4>
         <div>
           <p className={s.body}>{ko
-            ? "이 예시에서는 입력 활성값과 출력만 바뀝니다. 실제 모델에서는 토큰마다 중간 계산값이 달라지고, 이전 토큰의 키와 값을 저장해 두는 KV 캐시도 갱신됩니다. 역할별로 교체하는 어댑터의 가중치도 고정 배선과 분리해 둘 수 있습니다."
+            ? "이 예시에서는 3을 곱하는 회로가 그대로인 채 입력값과 결과만 달라집니다. 언어 모델이 새 토큰을 처리할 때는 중간 계산값이 달라지고 이전 토큰의 정보를 저장하는 KV 캐시도 갱신됩니다. 업무에 따라 교체할 수 있는 어댑터의 가중치도 고정 회로와 분리해 둘 수 있습니다."
             : "In this exercise the input activation and output change. In a model, each token also updates intermediate values and the key–value (KV) cache. A replaceable role adapter can keep its own weights separate from fixed logic."}</p>
           <p className={s.note}>{ko
-            ? "숫자 3과 회로는 원리를 설명하기 위한 예시입니다. 실제 모델 가중치나 GPU AC의 제조용 회로 도면을 나타내지 않습니다."
+            ? "가중치 3과 회로도는 원리를 설명하기 위한 예시입니다. 실제 모델의 가중치나 GPU AC의 제조용 설계도와는 다릅니다."
             : "The number 3 and this circuit are teaching examples. The actual model weights and the physical layout of a GPU AC chip are outside this illustration."}</p>
           <div className={s.links}>
             <a href="https://ocw.mit.edu/courses/6-012-microelectronic-devices-and-circuits-spring-2009/118cfea55bd035e209c3bbc649698326_MIT6_012S09_lec12.pdf#page=9" target="_blank" rel="noopener noreferrer">

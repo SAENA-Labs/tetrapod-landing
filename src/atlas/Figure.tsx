@@ -145,9 +145,9 @@ export default function Figure({ lang, kind, title, label, caption, active, onSe
   }
 
   const action = zoom > 1
-    ? ko ? "드래그 또는 방향키로 이동" : "Drag or use arrows to pan"
-    : ko ? "좌우로 드래그해 분해" : "Drag sideways to separate";
-  const valueLabel = ko ? "부품 분리 정도" : "Part separation";
+    ? ko ? "드래그하거나 방향키로 이동하세요" : "Drag or use arrows to pan"
+    : ko ? "좌우로 드래그해 부품을 분리하세요" : "Drag sideways to separate";
+  const valueLabel = ko ? "부품 사이 간격" : "Part separation";
 
   return (
     <figure className={styles.figure}>
@@ -188,8 +188,8 @@ export default function Figure({ lang, kind, title, label, caption, active, onSe
           {!reduced && <button type="button" onClick={() => {
             if (auto) stop();
             else { pose.current.elapsed = 0; setTour(true); }
-          }} aria-label={auto ? ko ? "자동 분해 일시 정지" : "Pause automatic motion"
-            : ko ? "자동 분해 재생" : "Play automatic motion"}>
+          }} aria-label={auto ? ko ? "자동 재생 일시 정지" : "Pause automatic motion"
+            : ko ? "자동 재생" : "Play automatic motion"}>
             <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
               <path fill="currentColor" d={auto ? "M4 3h3v12H4Zm7 0h3v12h-3Z" : "M4 2 16 9 4 16Z"} />
             </svg>

@@ -84,16 +84,16 @@ export default function HalfAdder({ x, onChange, lang }: { x: number; onChange: 
   const ko = lang==="ko";
   return (
     <details className={s.study}>
-      <summary>{ko ? "두 번째 자리의 트랜지스터 " + switches + "개 살펴보기"
+      <summary>{ko ? "둘째 자리 계산에 쓰이는 트랜지스터 " + switches + "개 살펴보기"
         : "Inspect " + switches + " switches in the twos column"}</summary>
       <div className={s.opening}>
         <div>
-          <h4>{ko ? "반가산기 한 개를 만드는 예시" : "One way to build a half adder"}</h4>
+          <h4>{ko ? "두 비트를 더하는 반가산기" : "One way to build a half adder"}</h4>
           <p>{ko
-            ? "한 자리를 옮긴 입력의 일의 자리는 0입니다. 그래서 두 번째 자리에는 아래에서 올라오는 수가 없습니다. 이 자리의 두 비트 A와 B를 더해 합 S와 다음 자리로 보낼 올림 C를 구합니다."
+            ? "입력값을 왼쪽으로 한 칸 옮기면 맨 오른쪽 자리는 0으로 채워집니다. 그래서 첫째 자리에서는 덧셈을 해도 올림이 생기지 않습니다. 둘째 자리의 두 비트 A와 B만 더하면 그 자리의 합 S와 다음 자리로 넘길 올림 C를 구할 수 있습니다."
             : "Shifting left puts a zero in the units column, so it cannot send a carry into the twos column. A half adder takes those two bits A and B and produces their sum bit S and outgoing carry C."}</p>
           <p>{ko
-            ? "이 예시는 인버터 3개와 NAND 게이트 4개로 구성합니다. 표시한 개수는 이 반가산기 한 개에만 해당합니다. 첫 번째 인버터 ¬B가 앞에서 확대한 소자 쌍입니다."
+            ? "여기서는 인버터 3개와 NAND 게이트 4개로 반가산기를 만들었습니다. 표시한 트랜지스터 수는 이 회로에만 해당합니다. 앞에서 확대한 트랜지스터 두 개가 첫 번째 인버터 ¬B를 이룹니다."
             : "This example uses three inverters and four NAND gates. The switch count applies only to this half adder. The first inverter, ¬B, is the pair shown in the enlarged model."}</p>
         </div>
         <div>
@@ -106,7 +106,7 @@ export default function HalfAdder({ x, onChange, lang }: { x: number; onChange: 
             <span>x = {x}</span><span>S = {sum.value}</span><span>C = {carry.value}</span>
           </div>
           <p>{ko
-            ? "보라색으로 닫힌 스위치는 켜져 있습니다. 각 입력이 0이면 pMOS가, 1이면 nMOS가 켜집니다. 기울어진 스위치는 꺼져 있습니다."
+            ? "입력값이 0이면 pMOS가, 1이면 nMOS가 켜집니다. 켜진 스위치는 보라색으로 연결하고 꺼진 스위치는 비스듬히 벌려 놓았습니다."
             : "Violet, closed switches are on. Each input turns its pMOS on at 0 and its nMOS on at 1. Tilted switches are off."}</p>
         </div>
       </div>
@@ -115,7 +115,7 @@ export default function HalfAdder({ x, onChange, lang }: { x: number; onChange: 
       </ol>
       <div className={s.notes}>
         <p>{ko
-          ? "NAND는 위쪽 pMOS 두 개를 병렬로, 아래쪽 nMOS 두 개를 직렬로 연결합니다. 두 입력이 모두 1일 때에만 출력이 0입니다. 소자들은 이상적인 스위치로 단순화했습니다."
+          ? "NAND 게이트에서는 위쪽 pMOS 두 개를 병렬로, 아래쪽 nMOS 두 개를 직렬로 연결합니다. 두 입력이 모두 1일 때만 출력이 0이 됩니다. 여기서는 각 트랜지스터를 단순한 스위치로 나타냈습니다."
           : "Each NAND places two pMOS switches in parallel above the output and two nMOS switches in series below it. Both inputs must be 1 for the output to fall to 0. These are idealized switches."}</p>
         <a href="https://ocw.mit.edu/courses/6-884-complex-digital-systems-spring-2005/5db68ba6abd100ecc232604ccfeb9f46_l03_cmos_gates.pdf#page=17"
           target="_blank" rel="noopener noreferrer">{ko ? "MIT · NAND 회로 (PDF)" : "MIT · NAND circuit (PDF)"} ↗</a>
