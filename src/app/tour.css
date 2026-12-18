@@ -1,0 +1,116 @@
+#tour { margin-top: -12svh; }
+.stage {
+  --copy: 0; --hud: 0; --words: 0; --exit: 0; --spread: 1;
+  --lift: 1; --aperture: .455; --shift: -22.3%; --raise: 0%; --roll: 0deg; --rim: 48px;
+  height: 100svh; color: white;
+}
+.aperture {
+  background: #08070f;
+  transform: translate(var(--shift),var(--raise)) scale(var(--aperture)) rotate(var(--roll));
+  transform-origin: center; border-radius: var(--rim);
+  box-shadow: 0 0 50px #09051c42; will-change: transform;
+}
+.aperture::after { content: ""; position: absolute; inset: 0; background: #05050a; opacity: var(--exit); }
+.door-copy {
+  left: 58vw; width: 31vw; top: 50%; transform: translateY(-50%); opacity: var(--lift);
+  color: var(--ink);
+}
+.door-copy p + p { margin-top: 1em; }
+.arrival {
+  color: white; opacity: var(--words); transform: scale(var(--spread));
+  text-align: center; line-height: 1.02; font-size: min(8vw,11svh); letter-spacing: -.045em;
+  text-transform: uppercase; text-shadow: 0 0 25px #0b0017a8;
+}
+:lang(ko) .arrival { line-height: 1.2; }
+.hud { text-shadow: 0 1px 5px #090515b8, 0 0 20px #09051545; opacity: var(--hud); }
+.stage .micro { font: 500 clamp(12px, .98vw, 16px)/1.24 "SFMono-Regular", "Liberation Mono", Paperlogy, monospace; }
+.stage .eyebrow { color: #ddd1f5; display: flex; gap: .75em; align-items: center; }
+.stage .eyebrow::before {
+  content: ""; width: 2.9em; height: .95em; transform: skew(-24deg);
+  background: repeating-linear-gradient(90deg,currentColor 0 1.4px,transparent 1.4px .53em);
+  filter: drop-shadow(0 0 6px #ceb2ff77);
+}
+.product {
+  left: 7vw; top: 50%; width: 33vw; transform: translateY(-50%);
+  opacity: var(--copy); translate: 0 var(--rise);
+}
+.product h2 {
+  font-family: var(--font-display); letter-spacing: -.06em; line-height: 1.08;
+  font-size: clamp(28px,min(3.35vw,6.4svh),82px); text-wrap: balance;
+  margin: .45em 0 .52em; text-shadow: 0 0 22px #e0d3ff47;
+}
+.product .body { font-size: clamp(16px,1.39vw,26px); line-height: 1.25; text-wrap: pretty; max-width: 32ch; }
+:lang(ko) .product .body { font-size: clamp(14px,1.12vw,22px); line-height: 1.65; max-width: 44ch; }
+.product-actions { gap: 10px 1.15vw; margin-top: clamp(16px,3svh,40px); }
+.bracket { padding: .9em 1em; min-height: 42px; position: relative; white-space: nowrap; }
+.bracket::before, .bracket::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 8px;
+  border-block: 1px solid currentColor; transition: transform 250ms;
+  filter: drop-shadow(0 0 5px #efe8fd);
+}
+.bracket::before { left: 0; border-left: 1px solid; }
+.bracket::after { right: 0; border-right: 1px solid; }
+.bracket:is(:hover,:focus-visible)::before { transform: translateX(-4px); }
+.bracket:is(:hover,:focus-visible)::after { transform: translateX(4px); }
+.open-gallery, .tour-atlas { min-height: 42px; white-space: nowrap; }
+.open-gallery img { width: clamp(37px,3.8vw,66px); height: auto; transition: transform 300ms; }
+.open-gallery:hover img { transform: scale(1.1); }
+.object-target {
+  top: 50%; left: 68%; width: 39vw; height: 39svh; transform: translate(-50%,-50%); cursor: crosshair;
+}
+.tour-bar { left: var(--edge); right: var(--edge); bottom: max(4svh, env(safe-area-inset-bottom)); }
+.tour-bar button, .tour-bar a { padding: 14px; min-height: 44px; }
+.tour-bar button { opacity: .7; border-bottom: 1px solid #edeaff4a; transition: opacity .25s; }
+.tour-bar button[aria-current], .tour-bar button:hover { opacity: 1; border-color: white; }
+.tour-bar a { padding-right: 0; }
+.tour-atlas { text-decoration: underline; text-underline-offset: .28em; }
+.stage .callouts { color: #fff; opacity: 0; filter: drop-shadow(0 0 5px #0a051caa); }
+.stage .callouts path { fill: none; stroke: currentColor; stroke-width: 1.2px; }
+.stage .callouts .leader { opacity: .62; stroke-width: .75px; }
+.stage .callouts text {
+  fill: currentColor; font: 500 clamp(10px,.78vw,15px) "SFMono-Regular","Liberation Mono",Paperlogy,monospace;
+  text-transform: uppercase; letter-spacing: .02em; text-shadow: 0 0 7px #efe8fdbf,0 1px 4px #080513;
+}
+.stage[data-status="static"] .callouts, .stage[data-status="static"] canvas { display: none; }
+.still { background: radial-gradient(ellipse at 62% 48%,#30234d,#080711 68%); }
+.still-mark, .still-stack, .still-photo { left: 68%; top: 50%; transform: translate(-50%,-50%); }
+.still-mark { position: absolute; left: 50%; width: min(58vw,60svh); stroke: var(--color-ice); fill: #6d28d91c; stroke-width: .7; }
+.still-photo { width: 54vw; height: 62svh; mask-image: radial-gradient(ellipse,#000 40%,transparent 72%); }
+.still-photo img { object-fit: contain; }
+.still-stack { width: 39vw; text-align: center; }
+.still-stack p { padding: 1.2em; border: 1px solid #efe8fd9e; background: #30234d; transition: translate 450ms; }
+.still-stack[data-open="true"] p:first-child { translate: 0 -6svh; }
+.still-stack[data-open="true"] p:last-child { translate: 0 6svh; }
+
+@media (max-aspect-ratio: 1/1), (max-width: 740px) and (min-height: 580px) {
+  .stage .micro { font-size: clamp(10px,2.75vw,14px); }
+  .product { left: var(--edge); top: 71%; width: calc(100vw - 2 * var(--edge)); max-width: 34rem; }
+  .product h2 { font-size: clamp(20px,min(6.1vw,4.35svh),41px); margin: .41em 0; }
+  .product .body { font-size: clamp(14px,3.85vw,20px); max-width: 48ch; line-height: 1.21; }
+  :lang(ko) .product .body { font-size: clamp(12px,3.45vw,17px); line-height: 1.48; }
+  .product-actions { margin-top: 1.55svh; gap: 4vw; }
+  .object-target, .still-stack, .still-photo { top: 35%; left: 50%; width: 78vw; height: 31svh; }
+  .still-stack { height: auto; }
+  .still-photo { width: 96vw; height: 44svh; }
+  .stage .callouts text { font-size: 9px; }
+  .tour-bar { bottom: max(2.2svh, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 740px) {
+  #tour { margin-top: -16svh; }
+  .door-copy { display: none; }
+  .aperture { clip-path: inset(var(--crop,24%) 0 round var(--rim)); }
+  .arrival { font-size: 10vw; }
+  .open-gallery img { display: none; }
+  .tour-bar button { padding-inline: 11px; }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .stage .micro { font-size: 10px; }
+  .product { left: var(--edge); width: 38vw; }
+  .product h2 { font-size: clamp(18px,2.95vw,26px); margin: .35em 0; }
+  .product .body { font-size: clamp(13px,1.75vw,16px); line-height: 1.13; max-width: none; }
+  :lang(ko) .product .body { font-size: 12px; line-height: 1.38; }
+  .product-actions { gap: 10px; margin-top: 7px; }
+  .product-actions button { min-height: 31px; }
+  .open-gallery img { display: none; }
+  .tour-bar { bottom: 5px; }
+}

@@ -1,141 +1,90 @@
-"use client";
-
 import Image from "next/image";
 import { Bouncy } from "ldrs/react";
-import { useEffect, useState } from "react";
-import { Ambience } from "./Ambience";
 import { Callouts } from "./Callouts";
-import { products, ui, type Locale } from "./catalog";
-import { Decode } from "./Decode";
+import { products, ui, type Locale, type Product } from "./catalog";
+import { site } from "./content";
 import { OPEN_OFFSET } from "./motion";
-import { Overlay, type Panel } from "./Overlay";
-import { useFlight } from "./useFlight";
-import { Wordmark } from "./Wordmark";
+import { seekChapter, trackHeight, useFlight } from "./useFlight";
 
-export function Expedition() {
-  const [lang, setLang] = useState<Locale>("en");
-  const [panel, setPanel] = useState<Panel | null>(null);
-  const { stage, canvas, status, chapter, active, expanded, jump } = useFlight(panel !== null);
+type Props = { lang: Locale; paused: boolean; inspect: (product: Product) => void; atlas: (index: number) => void };
+
+export function Expedition({ lang, paused, inspect, atlas }: Props) {
+  const { stage, canvas, status, chapter, active, expanded, entered } = useFlight(paused);
   const text = ui[lang];
+  const page = site[lang];
   const product = products[chapter - 1];
-  const loading = status === "loading";
-  const next = products[chapter]?.name ?? text.home;
-  const toggleLayers = () => jump(chapter + (expanded ? 0 : OPEN_OFFSET));
+  const toggle = () => seekChapter(chapter + (expanded ? 0 : OPEN_OFFSET));
   const toggleLabel = expanded ? text.assemble : text.layers;
 
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
-
   return (
-    <main ref={stage} className="stage fixed inset-0 isolate overflow-hidden" data-status={status}>
-      <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />
-      <Callouts lang={lang} chapter={chapter} />
-      {status === "static" && <Still chapter={chapter} lang={lang} expanded={expanded} />}
-
-      <div className="hud absolute inset-0" inert={loading}>
-        <header className="brand absolute">
-          <h1>
-            <button onClick={() => jump(0)} aria-label={"TETRAPOD / " + text.home}>
-              <Wordmark className="wordmark" />
-            </button>
-          </h1>
-          {!product && (
-            <div className="readout byline">
-              <p className="micro soft">/ &nbsp; Enterprise AI</p>
-              <p className="micro"><Decode value="Saena Labs, Inc." /></p>
+    <section id="tour" aria-label={page.sections[4]} style={{ height: trackHeight }}>
+      <div className="stage sticky top-0 isolate overflow-hidden" ref={stage} data-status={status}>
+        <div className="door-copy absolute">
+          {page.storyDetail.map((line) => <p key={line}>{line}</p>)}
+        </div>
+        <div className="aperture absolute inset-0 overflow-hidden">
+          <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 size-full" />
+          {status === "loading" && (
+            <div className="absolute inset-0 grid place-items-center" role="status">
+              <Bouncy size={50} speed={1.55} color="#EFE8FD" />
+              <span className="sr-only">TETRAPOD</span>
             </div>
           )}
-        </header>
-
-        {!product && (
-          <section className="mission readout absolute text-right">
-            <h2 className="micro eyebrow">{text.mission}</h2>
-            <p>{text.summary}</p>
-          </section>
-        )}
-
-        <div aria-live="polite" aria-atomic="true" className="sr-only">
-          {product ? product.name + ". " + product[lang].body : text.home}
+          {status === "static" && <Still chapter={chapter} lang={lang} expanded={expanded} />}
         </div>
-        {product && (
-          <section
-            className="product readout absolute"
-            inert={!active}
-            key={chapter}
-            aria-labelledby="product-name"
-          >
-            <p className="micro eyebrow">0{chapter} &nbsp; / &nbsp; {product[lang].field}</p>
-            <h2 id="product-name" className="display">{product.name}</h2>
-            <p className="body">{product[lang].body}</p>
-            <div className="product-actions micro flex flex-wrap items-center">
-              <button className="bracket" onClick={toggleLayers} aria-pressed={expanded}>
-                {toggleLabel}
-              </button>
-              {product.asset && (
-                <button className="open-gallery flex items-center gap-2" onClick={() => setPanel(product)} aria-haspopup="dialog">
-                  <Image unoptimized width={56} height={37} src={"/renders/" + product.asset + "-orbit.webp"} alt="" />
-                  {text.gallery} ↗
+        <div className="arrival pointer-events-none absolute inset-0 grid place-content-center" aria-hidden="true">
+          {page.sceneTitle.map((line) => <span key={line}>{line}</span>)}
+        </div>
+        <Callouts lang={lang} chapter={chapter} />
+        <div className="hud absolute inset-0" inert={!entered || status === "loading"}>
+          <div aria-live="polite" aria-atomic="true" className="sr-only">
+            {product ? product.name + ". " + product[lang].body : text.home}
+          </div>
+          {product && (
+            <section className="product absolute" inert={!active} key={chapter} aria-labelledby="product-name">
+              <p className="micro eyebrow">0{chapter} &nbsp; / &nbsp; {product[lang].field}</p>
+              <h2 id="product-name">{product.name}</h2>
+              <p className="body">{product[lang].body}</p>
+              <div className="product-actions micro flex flex-wrap items-center">
+                <button className="bracket" onClick={toggle} aria-pressed={expanded}>{toggleLabel}</button>
+                <button className="tour-atlas" onClick={() => atlas(chapter - 1)} aria-haspopup="dialog">{page.atlas} ↗</button>
+                <button className="open-gallery flex items-center gap-2" onClick={() => inspect(product)} aria-haspopup="dialog">
+                  {product.asset && (
+                    <Image unoptimized width={56} height={37} src={"/photography/" + product.asset + "-studio.webp"} alt="" />
+                  )}
+                  {product.asset ? text.gallery : page.detail} ↗
                 </button>
-              )}
+              </div>
+            </section>
+          )}
+          {product && active && status === "ready" && (
+            <button className="object-target absolute" aria-label={toggleLabel} tabIndex={-1} onClick={toggle} />
+          )}
+          {!product && active && (
+            <div className="tour-quick">
+              <p className="eyeline">{page.atlas}</p>
+              {products.map((part, i) => (
+                <button key={part.name} onClick={() => atlas(i)} aria-haspopup="dialog">{part.name} ↗</button>
+              ))}
             </div>
-          </section>
-        )}
-
-        {product && active && status === "ready" && (
-          <button
-            className="object-target absolute"
-            aria-label={toggleLabel}
-            tabIndex={-1}
-            onClick={toggleLayers}
-          />
-        )}
-
-        <div className="ambience absolute flex flex-col items-start">
-          <button className="discover micro text-left" onClick={() => jump(chapter + 1)}>
-            {product ? next : text.start}
-            <svg aria-hidden="true" width="12" height="15" viewBox="0 0 12 15" stroke="currentColor" fill="none">
-              <path d="M6 0V14M1 9L6 14L11 9" />
-            </svg>
-          </button>
-          <Ambience lang={lang} chapter={chapter} />
+          )}
+          <nav aria-label={page.sections[4]} className="tour-bar absolute flex items-center justify-between">
+            <div className="flex items-center">
+              {products.map((part, i) => (
+                <button key={part.name} onClick={() => seekChapter(i + 1)} aria-label={part.name}
+                  aria-current={chapter === i + 1 ? "step" : undefined}>
+                  0{i + 1}
+                </button>
+              ))}
+            </div>
+            <a href="#pilot">{chapter === 0 || chapter === 4 ? page.exit : page.skip} ↓</a>
+          </nav>
         </div>
-
-        <nav className="utilities micro absolute flex items-center" aria-label={text.index}>
-          <button
-            className="lang"
-            onClick={() => setLang(lang === "en" ? "ko" : "en")}
-            aria-label={lang === "en" ? "한국어로 보기" : "View in English"}
-          >
-            <span className={lang === "en" ? "chosen" : ""}>EN</span>
-            <span aria-hidden="true"> / </span>
-            <span className={lang === "ko" ? "chosen" : ""}>KO</span>
-          </button>
-          <button onClick={() => setPanel("prompt")} aria-haspopup="dialog">{text.ai}</button>
-          <button className="index-open flex items-center gap-2" onClick={() => setPanel("index")} aria-haspopup="dialog">
-            {text.index}
-            <span aria-hidden="true" className="slashes" />
-          </button>
-        </nav>
       </div>
-
-      {loading && (
-        <div className="loading absolute inset-0 grid place-items-center" role="status">
-          <Bouncy size={49} speed={1.55} color="#EFE8FD" />
-          <span className="sr-only">Loading TETRAPOD</span>
-        </div>
-      )}
-      {panel && (
-        <Overlay
-          panel={panel} lang={lang} chapter={chapter}
-          jump={jump} close={() => setPanel(null)}
-        />
-      )}
-    </main>
+    </section>
   );
 }
 
-// Retain the same controls and product data if WebGL creation or drawing fails.
 function Still({ chapter, lang, expanded }: { chapter: number; lang: Locale; expanded: boolean }) {
   const product = products[chapter - 1];
   return (
@@ -149,7 +98,7 @@ function Still({ chapter, lang, expanded }: { chapter: number; lang: Locale; exp
         </svg>
       ) : product.asset && !expanded ? (
         <div className="still-photo absolute">
-          <Image unoptimized fill src={"/renders/" + product.asset + "-orbit.webp"} alt={product.name} />
+          <Image unoptimized fill src={"/photography/" + product.asset + "-studio.webp"} alt={product.name} />
         </div>
       ) : (
         <div className="still-stack absolute" data-open={expanded}>
