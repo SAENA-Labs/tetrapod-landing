@@ -85,12 +85,12 @@ export default function TrustAndSafety() {
           <a className={s.guidelines} href="/info/guidelines">Community Guidelines <Arrow /></a>
         </div>
         <Image
-          className={s.padlock}
-          src="/photography/trust-lock.webp"
+          className={s.sculpture}
+          src="/photography/trust-crystal.webp"
           alt=""
           width={1536}
           height={1024}
-          sizes="(max-width: 479px) 96vw, (max-width: 635px) 460px, (max-width: 820px) 48vw, (max-width: 1410px) 45vw, 628px"
+          sizes="(max-width: 479px) 96vw, (max-width: 635px) 460px, (max-width: 820px) 52vw, (max-width: 1410px) 48vw, 678px"
           preload
         />
       </div>
