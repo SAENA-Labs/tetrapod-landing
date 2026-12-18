@@ -136,7 +136,7 @@ export function serviceCore(scene: T.Scene) {
       "#include <begin_vertex>\n building=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;",
     );
     shader.fragmentShader = "varying vec3 building;\n"+shader.fragmentShader.replace(
-      "#include <opaque_fragment>", \`
+      "#include <opaque_fragment>", `
       float storey = mod(building.y-10.8,4.1);
       float floorId = floor((building.y-10.8)/4.1);
       float suite = step(1.62,abs(building.x))*step(10.8,building.y);
@@ -150,7 +150,7 @@ export function serviceCore(scene: T.Scene) {
       float noise = fract(52.982*fract(dot(floor(building.xy*116.),vec2(.06711,.00584))));
       outgoingLight *= mix(.74,.31,room)*(.97+.06*noise);
       outgoingLight += diffuseColor.rgb*room*lampTone*bounce*(1.-.59*trim);
-      #include <opaque_fragment>\`,
+      #include <opaque_fragment>`,
     );
   };
   draw(structure,material);
@@ -168,15 +168,15 @@ export function serviceCore(scene: T.Scene) {
   const sheath = alloy(0xb3b7b9,.29,.83);
   const core = new T.ShaderMaterial({
     uniforms:{positionOnCable:{value:0}},
-    vertexShader:\`
+    vertexShader:`
       varying float along, edge;
       void main() {
         vec4 p = modelViewMatrix*vec4(position,1.);
         edge = dot(normalize(normalMatrix*normal),normalize(-p.xyz));
         along = uv.x;
         gl_Position = projectionMatrix*p;
-      }\`,
-    fragmentShader:\`
+      }`,
+    fragmentShader:`
       varying float along, edge;
       uniform float positionOnCable;
       void main() {
@@ -184,7 +184,7 @@ export function serviceCore(scene: T.Scene) {
         float pulse = exp(-d*d*1350.)+.61*exp(-d*d*12360.);
         vec3 cable = mix(vec3(.052,.061,.067),vec3(.196,.246,.25),abs(edge));
         gl_FragColor = vec4(cable+pulse*vec3(2.12,1.76,.96),1.);
-      }\`,
+      }`,
   });
   const conduit = new T.TubeGeometry(path,146,.028,9);
   for (let i=-3;i<=3;i++) {
