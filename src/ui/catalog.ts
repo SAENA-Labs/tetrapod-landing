@@ -1,3 +1,5 @@
+import { company } from "./company";
+
 export type Locale = "en" | "ko";
 export type Product = {
   name: string;
@@ -153,7 +155,7 @@ export function makePrompt(lang: Locale) {
       : "Explain the TETRAPOD website to a nontechnical reader in English using only the descriptions below. What problem does each product address? How do they differ? Use one hypothetical business task to show how they might fit together. Distinguish that example from the stated work. Do not infer availability, performance, compatibility or hardware specifications. End with questions a prospective customer should ask.";
   return [
     instruction,
-    "Saena Labs, Inc. / TETRAPOD",
+    company[lang].name + " / TETRAPOD",
     ui[lang].summary,
     ...products.map((p) => [p.name, p[lang].body, ...p[lang].details].join(" ")),
     lang === "ko"

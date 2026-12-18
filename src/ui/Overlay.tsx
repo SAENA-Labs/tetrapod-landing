@@ -5,6 +5,7 @@ import { Bouncy } from "ldrs/react";
 import { ServerDisplay } from "./ServerDisplay";
 import { Prompt, Brief } from "./Brief";
 import { products, ui, type Locale, type Product } from "./catalog";
+import { infoLinks } from "./company";
 import { angles, destinations, images, secondaryViews, site, srcFor } from "./content";
 import type { Section } from "../atlas/copy";
 import { seekChapter } from "./useFlight";
@@ -23,6 +24,23 @@ export function Language({ lang, toggle }: { lang: Locale; toggle: () => void })
       aria-label={lang === "en" ? "한국어로 보기" : "View in English"}>
       <span aria-current={lang === "en"}>EN</span> / <span aria-current={lang === "ko"}>KO</span>
     </button>
+  );
+}
+
+export function InfoLinks() {
+  return (
+    <section className="site-info" lang="en" aria-label="Info">
+      <h3>Info</h3>
+      <ul>
+        {infoLinks.map(({ slug, title }) => (
+          <li key={slug}>
+            <a href={"/info/" + slug} hrefLang="en">
+              {title}<span aria-hidden="true">↗</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -67,6 +85,7 @@ export function Overlay({ panel, lang, show, toggle }: Props) {
               ))}
             </div>
           </section>
+          <InfoLinks />
           <div className="menu-tools flex flex-wrap items-center justify-between gap-3">
             <Language lang={lang} toggle={toggle} />
             <button className="capsule dark" onClick={() => show("prompt")}>{text.ai}<i /></button>

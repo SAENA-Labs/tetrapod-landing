@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { company } from "@/ui/company";
 import "@/fonts.css";
 import "ldrs/react/Bouncy.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TETRAPOD — Enterprise AI by Saena Labs",
+  title: "TETRAPOD — Enterprise AI by " + company.en.name,
   description:
     "Explore TETRAPOD, from ERP connections and AI workflows to local language models and GPU infrastructure.",
 };

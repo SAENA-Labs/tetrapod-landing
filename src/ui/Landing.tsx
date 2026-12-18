@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { products, ui, type Locale } from "./catalog";
+import { company, contact } from "./company";
 import { destinations, images, site } from "./content";
 import Inference from "../atlas/plates/Inference";
 import { Campus } from "../campus/Campus";
@@ -11,7 +12,7 @@ import { Expedition } from "./Expedition";
 import { Hero } from "./Hero";
 import { ServerDisplay } from "./ServerDisplay";
 import { Orbit } from "./Orbit";
-import { Overlay, ProductLinks, Language, type Panel, type Show } from "./Overlay";
+import { Overlay, ProductLinks, Language, InfoLinks, type Panel, type Show } from "./Overlay";
 import { PageEffects, Ribbon } from "./PageEffects";
 import { Wordmark } from "./Wordmark";
 
@@ -129,8 +130,9 @@ export function Landing() {
 
 function Footer({ lang, toggle, show }: { lang: Locale; toggle: () => void; show: Show }) {
   const c = site[lang];
+  const business = company[lang];
   return (
-    <footer className="relative gutter">
+    <footer className="site-footer relative gutter">
       <div className="footer-grid grid">
         <div>
           <p className="footer-intro">{c.footer}</p>
@@ -139,15 +141,33 @@ function Footer({ lang, toggle, show }: { lang: Locale; toggle: () => void; show
         <div className="links flex flex-col items-start">
           {c.sections.slice(0, -1).map((label, i) => <a key={label} href={"#" + destinations[i]}>{label}</a>)}
         </div>
-        <div className="links flex flex-col items-start">
-          <button onClick={() => show("prompt")}>{ui[lang].ai} ↗</button>
-          <Language lang={lang} toggle={toggle} />
+        <div className="footer-contact">
+          <div className="links flex flex-col items-start">
+            <button onClick={() => show("prompt")}>{ui[lang].ai} ↗</button>
+            <Language lang={lang} toggle={toggle} />
+          </div>
+          <address className="footer-company" aria-label={lang === "ko" ? "기업 정보" : "Company information"}>
+            <strong>{business.name}</strong>
+            <span className="footer-officer">
+              <span>{lang === "ko" ? "대표" : "Representative"}</span> {business.representative}
+            </span>
+            <span>{business.address}</span>
+            <span className="footer-reach">
+              <a href={"tel:" + contact.tel}>
+                <span>{lang === "ko" ? "전화" : "Phone"}</span> {contact.phone[lang]}
+              </a>
+              <a href={"mailto:" + contact.email}>
+                <span>{lang === "ko" ? "이메일" : "Email"}</span> {contact.email}
+              </a>
+            </span>
+          </address>
         </div>
         <a className="capsule back" href="#home">{c.back}<span>↑</span></a>
       </div>
+      <InfoLinks />
       <Wordmark className="signature w-full" />
       <div className="colophon eyeline flex justify-between">
-        <span>© Saena Labs, Inc.</span><Decode value="TETRAPOD" />
+        <span>© {business.name}</span><Decode value="TETRAPOD" />
       </div>
     </footer>
   );

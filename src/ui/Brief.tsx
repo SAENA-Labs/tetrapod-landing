@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { makePrompt, products, ui, type Locale } from "./catalog";
+import { company } from "./company";
 import { site } from "./content";
 
 function CopyText({ value, lang, prompt = false }: { value: string; lang: Locale; prompt?: boolean }) {
@@ -73,7 +74,7 @@ export function Brief({ lang, start }: { lang: Locale; start: number }) {
 
   return (
     <section className="sheet brief">
-      <p className="eyeline">TETRAPOD / Saena Labs</p>
+      <p className="eyeline">TETRAPOD / <span className="normal-case">{company[lang].name}</span></p>
       <h2 id="panel-title">{c.plan}</h2>
       <p>{c.planIntro}</p>
       <label className="field">

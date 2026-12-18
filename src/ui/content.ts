@@ -1,4 +1,5 @@
 import type { Product } from "./catalog";
+import { company } from "./company";
 
 export const site = {
   en: {
@@ -18,7 +19,7 @@ export const site = {
     sections: ["Overview", "Our approach", "Products", "Local inference", "sLLM Mini Box", "City to silicon", "3D tour", "Plan a pilot"],
     claim: ["From a record", "to a decision."],
     approach:
-      "Imagine a purchase order lists 24 parts, but the ledger shows 22. Is a delivery still on its way, or is an entry missing? At Saena Labs, we’re exploring how AI can help people find the records they need to answer questions like these.",
+      `Imagine a purchase order lists 24 parts, but the ledger shows 22. Is a delivery still on its way, or is an entry missing? ${company.en.name} is exploring how AI can help people find the records they need to answer questions like these.`,
     toProducts: "Meet the products",
     productTitle: "Our products",
     productIntro: "Software for checking records and reviewing decisions. Hardware for running AI models on site.",
@@ -58,7 +59,7 @@ export const site = {
     briefAsk: "Question for the pilot",
     briefPlan: "Before starting, identify a sample record, a reviewer and a way to judge whether the result is useful. Confirm compatibility, access and data handling with the team.",
     back: "Back to top",
-    footer: "Enterprise software and computing hardware by Saena Labs, Inc.",
+    footer: `Enterprise software and computing hardware by ${company.en.name}`,
     detail: "View product",
   },
   ko: {
@@ -118,7 +119,7 @@ export const site = {
     briefAsk: "시범 도입으로 확인할 점",
     briefPlan: "시작하기 전에 업무에 쓸 예시 자료와 결과를 검토할 담당자를 정합니다. 어떤 기준으로 효과를 판단할지, 기존 시스템과 연동할 수 있는지, 자료를 누가 어떻게 다룰지도 함께 확인합니다.",
     back: "맨 위로",
-    footer: "SAENA LABS INC.는 기업용 AI 소프트웨어와 하드웨어를 설계합니다.",
+    footer: `${company.ko.name}는 기업용 AI 소프트웨어와 하드웨어를 설계합니다.`,
     detail: "제품 정보",
   },
 };
