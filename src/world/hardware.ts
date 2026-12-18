@@ -1,74 +1,6 @@
 import * as T from "three";
-import {
-  alloy, attach, box, disc, glow, lamp, node, random, repeat, smooth, strokes, tau, type Assembly,
-} from "./kit";
+import { alloy, attach, box, disc, glow, lamp, node, random, repeat, smooth, strokes, type Assembly } from "./kit";
 
-// A round-cornered milled panel with a narrow chamfer independent of its plan radius.
-function milled(parent: T.Group, surface: T.Material, span: number, depth: number, radius: number, y: number) {
-  const shape = new T.Shape();
-  const v = span * .5 - radius;
-  shape.moveTo(-v, -span * .5);
-  shape.absarc(v, -v, radius, -Math.PI / 2, 0);
-  shape.absarc(v, v, radius, 0, Math.PI / 2);
-  shape.absarc(-v, v, radius, Math.PI / 2, Math.PI);
-  shape.absarc(-v, -v, radius, Math.PI, 3 * Math.PI / 2);
-  shape.closePath();
-  const geometry = new T.ExtrudeGeometry(shape, {
-    depth: depth - .032, bevelThickness: .016, bevelSize: .016, bevelSegments: 4, curveSegments: 12,
-  });
-  geometry.translate(0, 0, -.5 * (depth - .032));
-  geometry.rotateX(-Math.PI / 2);
-  return attach(parent, new T.Mesh(geometry, surface), [0, y, 0]);
-}
-
-function electronics(parent: T.Group, w: number, d: number, gpu: boolean) {
-  const graphite = alloy(0x161621, .51, .24);
-  const nickel = alloy(0x9692a4);
-  const copper = alloy(0xd9a47d, .28, .87);
-  const board = alloy(0x162630, .52, .26);
-  const rng = random(104);
-  box(parent, board, [w, .047, d], [0, 0, 0], .019);
-  const paths: number[] = [];
-  for (let i = 0; i < 155; i++) {
-    const k = i % 2 ? 1 : -1;
-    const a = rng() * .72;
-    const x = (rng() - .5) * w * .61;
-    const z = k * (d * .46);
-    const to = x + (x < 0 ? -.21 : .21);
-    paths.push(
-      x, .026, a * z, x, .026, .79 * z,
-      x, .026, .79 * z, to, .026, .9 * z,
-      to, .026, .9 * z, to, .026, z,
-    );
-  }
-  strokes(parent, paths, 0x978377, .67);
-  repeat(parent, new T.BoxGeometry(.021,.012,.13), copper, 68, (obj, i) => {
-    obj.position.set((i / 67 - .5) * w * .79, .027, d / 2 - .08);
-  });
-  repeat(parent, new T.BoxGeometry(.077,.044,.038), nickel, 185, (obj) => {
-    obj.position.set((rng() - .5) * (w - .21), .047, (rng() - .5) * (d - .21));
-  });
-  repeat(parent, new T.BoxGeometry(.19,.08,.12), graphite, 36, (obj, i) => {
-    const j = i % 9;
-    const side = Math.floor(i / 9);
-    obj.position.set((j - 4) * w * .09, .066, (side % 2 ? -1 : 1) * (d * .39 - Math.floor(side / 2) * .16));
-  });
-  const count = gpu ? 4 : 1;
-  for (let i = 0; i < count; i++) {
-    const x = gpu ? (i % 2 ? 1 : -1) * .81 : 0;
-    const z = gpu ? (i > 1 ? 1 : -1) * .68 : 0;
-    box(parent, graphite, [1.11, .105, .99], [x, .098, z], .059);
-    box(parent, nickel, [.86, .036, .83], [x, .159, z], .021);
-    box(parent, board, [.74, .026, .73], [x, .187, z], .012);
-    box(parent, alloy(0xaf98de, .19, .84), [.5, .029, .48], [x, .209, z], .015);
-  }
-  repeat(parent, new T.BoxGeometry(.096,.13,.51), graphite, 12, (obj, i) => {
-    obj.position.set((i % 2 ? 1 : -1) * (w * .44 - (Math.floor(i / 2) % 3) * .131),
-      .092, (i < 6 ? 1 : -1) * .331);
-  });
-}
-
-// These traces appear only while the three main layers are separated.
 function guides(parent: T.Group, x: number, z: number) {
   const points: number[] = [];
   for (const u of [-x, x]) {
@@ -81,88 +13,10 @@ function guides(parent: T.Group, x: number, z: number) {
   return strokes(parent, points, 0xe8dcff, .3);
 }
 
-function miniVents(base: T.Group, graphite: T.Material) {
-  const fins: {x: number; z: number; theta: number}[] = [];
-  for (let side = 0; side < 4; side++) {
-    const angle = side * Math.PI / 2;
-    for (let i = 0; i < 42; i++) {
-      const x = (i / 42 - .5) * 2.72;
-      if (side === 0 && x >= .01) continue;
-      fins.push({
-        x: x * Math.cos(angle) + 1.652 * Math.sin(angle),
-        z: 1.652 * Math.cos(angle) - x * Math.sin(angle),
-        theta: angle,
-      });
-    }
-    for (let i = 0; i < 10; i++) {
-      const a = angle + Math.PI / 4;
-      const b = angle + i * Math.PI / 20;
-      fins.push({
-        x: 1.36 * Math.SQRT2 * Math.sin(a) + .292 * Math.sin(b),
-        z: 1.36 * Math.SQRT2 * Math.cos(a) + .292 * Math.cos(b),
-        theta: b,
-      });
-    }
-  }
-  repeat(base, new T.BoxGeometry(.018, .489, .194), graphite, fins.length, (item, i) => {
-    item.position.set(fins[i].x, 0, fins[i].z);
-    item.rotation.y = fins[i].theta;
-  });
-}
-
-export function createMini(): Assembly {
-  const root = new T.Group();
-  const cap = node(root, 0, 0, 0);
-  const base = node(root, 0, 0, 0);
-  const logic = node(root, 0, 0, 0);
-  const silver = alloy(0xcccbd2, .38, .69);
-  const edge = alloy(0xb4b1bf, .17, .78);
-  const graphite = alloy(0x302e37, .28, .63);
-  const gasket = alloy(0x101015, .67, .14);
-  const status = lamp(0xc8a2ff, 2.48);
-  milled(cap, silver, 3.5, .137, .4, .31);
-  milled(base, silver, 3.5, .137, .4, -.31);
-  milled(base, gasket, 3.111, .123, .231, -.183);
-  repeat(cap, new T.BoxGeometry(.017, .006, .17), graphite, 3, (obj, i) => {
-    const a = Math.PI + i * tau / 3;
-    obj.rotation.y = a;
-    obj.position.set(.083 * Math.sin(a), .379, .083 * Math.cos(a));
-  });
-  miniVents(base, graphite);
-  box(base, graphite, [1.34,.49,.121], [.666,0,1.686], .026);
-  box(base, status, [.482,.018,.019], [.35,0,1.748], .009);
-  const light = glow(base, [.35,0,1.77], .96, .145, 0x9a5cff, .35);
-  for (const x of [.84, 1.127]) {
-    box(base, edge, [.177,.076,.022], [x,0,1.741], .011);
-    box(base, gasket, [.165,.066,.026], [x,0,1.742], .012);
-    box(base, graphite, [.115,.013,.021], [x,0,1.751], .006);
-  }
-  for (const v of [-1, 1]) {
-    for (const u of [-1, 1]) {
-      disc(base, gasket, .177, .064, [v * 1.29,-.4,u * 1.29], 24);
-      disc(base, edge, .059, .285, [v * 1.381,.015,u * 1.381], 12);
-      disc(base, gasket, .024, .015, [v * 1.381,.163,u * 1.381], 6);
-    }
-  }
-  electronics(logic, 2.85, 2.85, false);
-  const guide = guides(root, 1.381, 1.381);
-  return {
-    root,
-    anchors: [node(cap, -.64, .39, 1.3), node(logic, 1.17, .12, .62), node(base, .35, 0, 1.77)],
-    pose(spread, seconds) {
-      cap.position.y = 1.19 * spread;
-      base.position.y = -1.19 * spread;
-      logic.position.y = -.087 + .11 * spread;
-      guide.visible = spread > .02;
-      guide.scale.y = .7 * spread;
-      guide.material.opacity = .32 * spread;
-      light.value = .26 + .095 * Math.sin(seconds * 2.24);
-    },
-  };
-}
-
-function perforations() {
-  return new T.ShaderMaterial({
+// Keep the pitch legible at a distance without modelling each opening.
+function grille(parent: T.Group, width: number, height: number, pitch: number) {
+  const material = new T.ShaderMaterial({
+    uniforms: { count: { value: new T.Vector2(width / pitch, height / pitch) } },
     vertexShader: `
       varying vec2 vUv;
       void main() {
@@ -171,105 +25,235 @@ function perforations() {
       }`,
     fragmentShader: `
       varying vec2 vUv;
+      uniform vec2 count;
       void main() {
-        vec2 p = vUv * vec2(49., 17.);
+        vec2 p = vUv * count;
         vec2 h = vec2(1., 1.73205);
         vec2 a = mod(p, h) - .5 * h;
         vec2 b = mod(p - .5 * h, h) - .5 * h;
         vec2 q = dot(a,a) < dot(b,b) ? a : b;
-        vec2 m = abs(q);
-        float d = max(dot(m, vec2(.5, .866025)), m.x);
-        float af = clamp(.36 * fwidth(p.x), .018, .24);
-        float grille = smoothstep(.394 - af, .394 + af, d);
-        vec3 c = mix(vec3(.004,.004,.007), vec3(.068,.061,.085) * (1. + q.y * 1.2), grille);
-        gl_FragColor = vec4(c, 1.);
+        float aa = clamp(.42 * length(fwidth(p)), .015, .275);
+        float surface = smoothstep(.407 - aa, .407 + aa, length(q));
+        vec3 edge = vec3(.088,.081,.109) * (1. + q.y * 1.45 + .4 * vUv.x);
+        gl_FragColor = vec4(mix(vec3(.0025,.002,.006), edge, surface), 1.);
       }`,
   });
+  return attach(parent, new T.Mesh(new T.PlaneGeometry(width, height), material));
 }
 
-function rackEars(chassis: T.Group, graphite: T.Material, silver: T.Material) {
-  for (const side of [-1,1]) {
-    const x = side * 2.073;
-    box(chassis, graphite, [.278,.753,.083], [x,0,2.412], .034);
-    const handle = new T.CatmullRomCurve3([
-      new T.Vector3(x, .271, 2.421), new T.Vector3(x, .265, 2.62),
-      new T.Vector3(x, .202, 2.682), new T.Vector3(x, -.202, 2.682),
-      new T.Vector3(x, -.265, 2.62), new T.Vector3(x, -.271, 2.421),
-    ]);
-    attach(chassis, new T.Mesh(new T.TubeGeometry(handle, 40, .043, 12), silver));
-    for (const y of [-.305,.305]) {
-      disc(chassis, silver, .032, .013, [side * 2.152,y,2.459], 12).rotation.x = Math.PI / 2;
+function boardDetails(parent: T.Group, w: number, d: number, count: number) {
+  const rng = random(182 + count);
+  const traces: number[] = [];
+  for (let i = 0; i < count; i++) {
+    const x = (rng() - .5) * w * .78;
+    const z = (rng() > .5 ? 1 : -1) * d * .48;
+    const start = rng() * .72 * z;
+    const turn = x + Math.sign(x) * .193;
+    traces.push(x,.033,start, x,.033,.75*z, x,.033,.75*z, turn,.033,.88*z,
+      turn,.033,.88*z, turn,.033,z);
+  }
+  strokes(parent, traces, 0xa88d65, .63);
+  repeat(parent, new T.BoxGeometry(.064,.038,.028), alloy(0xb5afbe, .26), count, (obj) => {
+    obj.position.set((rng() - .5) * (w - .23), .05, (rng() - .5) * (d - .21));
+  });
+}
+
+// The on-premises Mini Box is a deep server. The removable commercial GPU
+// modules here have their own geometry, separate from the GPU AC study.
+export function createServer(): Assembly {
+  const root = new T.Group();
+  const cover = node(root, 0, 0, 0);
+  const chassis = node(root, 0, 0, 0);
+  const tray = node(root, 0, 0, 0);
+  const nickel = alloy(0xc9c7ce, .37, .74);
+  const steel = alloy(0x76747f, .29);
+  const metal = alloy(0x33323d, .43);
+  const liner = alloy(0x11121b, .49, .36);
+  const board = alloy(0x172930, .51, .28);
+  const gold = alloy(0xe1b571, .28);
+  const led = lamp(0xe2beff, 3.4);
+
+  box(cover, nickel, [3.49,.055,5.36], [0,.694,0], .019);
+  grille(cover, 3.08, 1.61, .059).position.set(0,.724,-1.64);
+  cover.children[1].rotation.x = -Math.PI / 2;
+  repeat(cover, new T.CylinderGeometry(.024,.024,.008,12), metal, 32, (obj,i) => {
+    obj.position.set(i % 2 ? -1.655 : 1.655, .722, (Math.floor(i / 2) - 7.5) * .336);
+  });
+  box(chassis, metal, [3.49,.079,5.36], [0,-.675,0], .021);
+  box(chassis, metal, [3.42,1.32,.085], [0,0,-2.62], .018);
+  box(chassis, liner, [3.46,1.312,.422], [0,-.057,2.478], .029);
+  box(chassis, nickel, [3.47,.139,.169], [0,.609,2.627], .021);
+  for (let i = 0; i < 5; i++) {
+    const x = (i - 2) * .686;
+    box(chassis, metal, [.674,1.208,.15], [x,-.068,2.65], .031);
+    grille(chassis,.613,1.042,.034).position.set(x,-.069,2.728);
+    for (const side of [-1, 1]) {
+      box(chassis, liner, [.412,.049,.026], [x, side * .562 - .067, 2.724], .011);
     }
   }
-}
-
-export function createRack(): Assembly {
-  const root = new T.Group();
-  const lid = node(root, 0, 0, 0);
-  const chassis = node(root, 0, 0, 0);
-  const logic = node(root, 0, 0, 0);
-  const thermal = node(root, 0, 0, 0);
-  const nickel = alloy(0xc4bfce, .39, .72);
-  const graphite = alloy(0x37333f, .37);
-  const heatsink = alloy(0x777586, .27, .8);
-  const black = alloy(0x101017, .56, .19);
-  const grille = perforations();
-  const led = lamp(0xecd9ff, 3.6);
-  box(lid, nickel, [3.93,.062,4.81], [0,.363,0], .027);
-  repeat(lid, new T.BoxGeometry(.028,.007,.27), black, 156, (item, i) => {
-    item.position.set((i % 52 - 25.5) * .066, .395, -2.04 + Math.floor(i / 52) * .336);
-  });
-  repeat(lid, new T.CylinderGeometry(.03,.03,.009,12), graphite, 22, (item, i) => {
-    if (i < 14) item.position.set(i % 2 ? -1.887 : 1.887, .395, (Math.floor(i / 2) - 3) * .755);
-    else item.position.set((i % 4 - 1.5) * .88,.395,i < 18 ? 2.285 : -2.285);
-  });
-  box(chassis, graphite, [3.91,.067,4.8], [0,-.355,0], .026);
-  box(chassis, graphite, [3.91,.719,.077], [0,-.019,2.378], .024);
-  box(chassis, graphite, [3.91,.719,.077], [0,-.019,-2.36], .024);
-  for (const side of [-1,1]) {
-    box(chassis, graphite, [.073,.71,4.76], [1.923 * side,-.012,0], .021);
-    attach(chassis, new T.Mesh(new T.PlaneGeometry(1.791, .635), grille), [.983 * side, -.019, 2.421]);
-    repeat(chassis, new T.CylinderGeometry(.026,.026,.014,12), heatsink, 16, (item, i) => {
-      item.position.set(side * 1.96, i % 2 ? .232 : -.247, (Math.floor(i / 2) - 3.5) * .637);
-      item.rotation.z = Math.PI / 2;
+  for (const side of [-1, 1]) {
+    const x = 1.862 * side;
+    box(chassis, metal, [.064,1.343,5.35], [1.712 * side,0,0], .023);
+    box(chassis, steel, [.238,1.433,.1], [x,0,2.661], .027);
+    const grip = new T.CatmullRomCurve3([
+      new T.Vector3(x,.362,2.685), new T.Vector3(x,.362,2.846), new T.Vector3(x,.305,2.879),
+      new T.Vector3(x,-.367,2.879), new T.Vector3(x,-.413,2.841), new T.Vector3(x,-.413,2.681),
+    ]);
+    attach(chassis, new T.Mesh(new T.TubeGeometry(grip,32,.047,12), nickel));
+    for (const k of [-1,1]) {
+      box(chassis, nickel, [.035,.105,5.31], [1.75 * side,.613 * k,0], .011);
+      disc(chassis, liner, .03, .019, [x,.649 * k,2.713],12).rotation.x = Math.PI / 2;
+    }
+    repeat(chassis, new T.CylinderGeometry(.023,.023,.016,12), steel, 18, (obj,i) => {
+      obj.position.set(1.744 * side, i % 2 ? .47 : -.47, (Math.floor(i / 2) - 4) * .58);
+      obj.rotation.z = Math.PI / 2;
     });
   }
-  box(chassis, led, [.012,.206,.018], [0,-.015,2.42], .005);
-  const light = glow(chassis, [0,0,2.446], .21, .49, 0xb076ff, .32);
-  rackEars(chassis, graphite, nickel);
-  electronics(logic, 3.612, 3.51, true);
-  // Four banks of cooling vanes share a single draw call.
-  repeat(thermal, new T.BoxGeometry(.021,.229,1.049), heatsink, 136, (item, i) => {
-    const bank = Math.floor(i / 34);
-    item.position.set((bank % 2 ? 1 : -1) * .81 + (i % 34 - 16.5) * .031,
-      .124, (bank > 1 ? 1 : -1) * .68);
+  box(chassis, led, [.138,.015,.018], [1.86,.476,2.718], .006);
+  const light = glow(chassis, [1.86,.476,2.743], .353,.18,0xad70ff,.28);
+  const mainboard = node(chassis, 0,-.52,-.193);
+  box(mainboard,board,[3.24,.06,4.57],[0,0,0],.019);
+  boardDetails(mainboard,3.24,4.57,173);
+  repeat(mainboard,new T.BoxGeometry(.042,.243,.897),board,16,(obj,i) => {
+    obj.position.set(.89 + (i % 8) * .079,.166,i < 8 ? -.972 : .368);
   });
-  repeat(thermal, new T.BoxGeometry(1.11,.039,1.089), alloy(0xbb8f77, .29, .91), 4, (item, i) => {
-    item.position.set((i % 2 ? 1 : -1) * .81,.017,(i > 1 ? 1 : -1) * .68);
+  repeat(mainboard,new T.BoxGeometry(.043,.009,.889),gold,16,(obj,i) => {
+    obj.position.set(.89 + (i % 8) * .079,.291,i < 8 ? -.972 : .368);
   });
-  // Recessed fan cartridges sit behind the two perforated inlets.
-  repeat(chassis, new T.BoxGeometry(.52,.52,.38), black, 6, (item, i) => {
-    item.position.set((i - 2.5) * .575,0,2.044);
+  repeat(mainboard,new T.BoxGeometry(.018,.337,.574),steel,24,(obj,i) => {
+    obj.position.set(.742 + i * .033,.205,1.215);
   });
-  for (let i = 0; i < 6; i++) {
-    const x = (i - 2.5) * .575;
-    disc(chassis, graphite, .23, .039, [x,0,1.851], 24).rotation.x = Math.PI / 2;
-    disc(chassis, heatsink, .075, .043, [x,0,1.84], 24).rotation.x = Math.PI / 2;
+
+  const cards: T.Group[] = [];
+  for (let i = 0; i < 4; i++) {
+    const x = -1.234 + .518 * i;
+    const card = node(tray, x,.084,-.091);
+    cards.push(card);
+    box(mainboard,liner,[.172,.159,2.831],[x,.099,.137],.032);
+    box(card, steel, [.422,.91,3.44], [0,0,0], .037);
+    box(card, liner, [.334,.029,3.26], [.028,.449,0], .014);
+    box(card, metal, [.02,.783,3.186], [.21,0,0], .01);
+    box(card, gold, [.073,.094,1.349], [0,-.482,.516], .01);
+    grille(card,.331,.794,.047).position.set(0,0,1.722);
+    repeat(card,new T.BoxGeometry(.091,.019,.019),steel,51,(obj,j) => {
+      obj.position.set(-.136,.471,(j - 25) * .039);
+    });
+    const cable = new T.CatmullRomCurve3([
+      new T.Vector3(0,.133,-1.703), new T.Vector3(0,.218,-1.989),
+      new T.Vector3(.071,-.033,-2.144), new T.Vector3(.075,-.437,-2.19),
+    ]);
+    attach(card, new T.Mesh(new T.TubeGeometry(cable,20,.054,9), liner));
   }
-  const guide = guides(root, 1.812, 1.669);
+  const guide = guides(root,1.485,1.856);
   return {
     root,
-    anchors: [node(lid, -.9, .395, 1.1), node(logic, 1.512, .12, 1.09), node(chassis, 0, 0, 2.446)],
+    anchors: [node(cover,-.68,.734,1.32),node(cards[2],0,.49,.93),node(chassis,1.86,.476,2.718)],
     pose(spread, seconds) {
-      const stagger = smooth(.08, 1, spread);
-      lid.position.y = 1.54 * spread;
-      chassis.position.y = -1.53 * spread;
-      thermal.position.y = .029 + stagger * .635;
-      logic.position.y = -.207 - stagger * .139;
-      guide.visible = spread > .01;
-      guide.scale.y = spread * .83;
-      guide.material.opacity = .37 * spread;
-      light.value = .26 + .08 * Math.cos(seconds * 1.67);
+      cover.position.y = 1.28 * spread;
+      chassis.position.y = -1.34 * spread;
+      const offset = smooth(.08,1,spread);
+      cards.forEach((card,i) => {
+        card.position.x = -1.234 + .518 * i + (i - 1.5) * .305 * offset;
+        card.position.y = .084 + .037 * offset * (i % 2 ? 1 : -1);
+      });
+      guide.visible = spread > .02;
+      guide.scale.y = .78 * spread;
+      guide.material.opacity = .34 * spread;
+      light.value = .23 + .086 * Math.sin(seconds * 1.68);
+    },
+  };
+}
+
+// Local Y is normal to the board, so both the installed view and cutaway
+// can use the same semiconductor stack without flattening any components.
+function chipPackage(parent: T.Group) {
+  const substrate = alloy(0x18312e, .435, .27);
+  const nickel = alloy(0xbfbfc8, .19, .8);
+  const gold = alloy(0xeabb6e, .27, .91);
+  const silicon = new T.MeshPhysicalMaterial({
+    color: 0x564671, roughness: .116, metalness: .63,
+    iridescence: .84, iridescenceIOR: 1.71, iridescenceThicknessRange: [220,430],
+  });
+  box(parent,substrate,[1.026,.049,1.026],[0,0,0],.022);
+  box(parent,nickel,[.988,.018,.988],[0,.027,0],.009);
+  box(parent,substrate,[.939,.016,.939],[0,.039,0],.007);
+  box(parent,silicon,[.624,.048,.638],[0,.073,0],.014);
+  repeat(parent,new T.BoxGeometry(.041,.032,.029),nickel,64,(item,i) => {
+    const axis = Math.floor(i / 16);
+    const along = ((i % 16) - 7.5) * .044;
+    const side = axis % 2 ? -.379 : .379;
+    item.position.set(axis < 2 ? along : side,.059,axis < 2 ? side : along);
+  });
+  repeat(parent,new T.CylinderGeometry(.016,.016,.02,10),gold,4,(item,i) => {
+    item.position.set(i % 2 ? .442 : -.442,.046,i < 2 ? -.442 : .442);
+  });
+  repeat(parent,new T.SphereGeometry(.013,6,4),gold,196,(item,i) => {
+    item.position.set((i % 14 - 6.5) * .065,-.029,(Math.floor(i / 14) - 6.5) * .065);
+  });
+}
+
+export function createAccelerator(): Assembly {
+  const root = new T.Group();
+  const cooler = node(root,0,0,0);
+  const chip = node(root,0,0,0);
+  const board = node(root,0,0,0);
+  const silver = alloy(0xc7c8d1, .285, .79);
+  const nickel = alloy(0x767986, .251, .76);
+  const graphite = alloy(0x282735, .317, .66);
+  const black = alloy(0x0f1016, .48, .2);
+  const gold = alloy(0xebb753, .28, .91);
+  const violet = alloy(0x992be6, .196, .56);
+  violet.emissive.set(0x6d28d9);
+  violet.emissiveIntensity = .62;
+
+  box(cooler,silver,[5.624,.619,1.767],[0,0,0],.048);
+  box(cooler,black,[5.532,.022,1.687],[0,.311,0],.01);
+  // Long passive fins with open channels. The single inlay is anodised.
+  repeat(cooler,new T.BoxGeometry(5.514,.109,.023),graphite,20,(item,i) => {
+    item.position.set(0,.367,(i - 9.5) * .0821);
+  });
+  repeat(cooler,new T.BoxGeometry(5.511,.008,.007),nickel,20,(item,i) => {
+    item.position.set(0,.421,(i - 9.5) * .0821 - .008);
+  });
+  box(cooler,violet,[5.504,.018,.025],[0,.427,-.289],.007);
+  box(cooler,alloy(0xb28163, .26, .85),[1.064,.023,1.061],[0,-.31,0],.011);
+  chipPackage(chip);
+  box(board,alloy(0x132728,.412,.36),[5.512,.058,1.718],[0,0,0],.017);
+  boardDetails(board,5.512,1.718,219);
+  box(board,graphite,[1.102,.019,1.102],[0,.046,0],.009);
+  repeat(board,new T.BoxGeometry(.302,.073,.233),black,24,(item,i) => {
+    const x = (.808 + Math.floor((i % 12) / 3) * .376) * (i < 12 ? 1 : -1);
+    item.position.set(x,.071,((i % 3) - 1) * .323);
+  });
+  repeat(board,new T.CylinderGeometry(.053,.053,.127,12),nickel,18,(item,i) => {
+    item.position.set(2.298 + .154 * (i % 3), .083, (Math.floor(i / 3) - 2.5) * .232);
+  });
+  box(board,graphite,[1.203,.057,.243],[-1.443,0,.947],.021);
+  repeat(board,new T.BoxGeometry(.017,.006,.13),gold,53,(item,i) => {
+    item.position.set(-1.443 + (i - 26) * .0218,.029,.994);
+  });
+  // Perforated screw tab on the left edge of the PCIe board.
+  box(board,silver,[.055,.874,2.187],[-2.843,.385,.192],.019);
+  box(board,silver,[.305,.874,.043],[-2.968,.385,-.887],.016);
+  repeat(board,new T.BoxGeometry(.007,.063,.133),black,48,(item,i) => {
+    item.position.set(-2.872,.081 + (i % 6) * .127, (Math.floor(i / 6) - 3.5) * .187);
+  });
+  const guide = guides(root,1.978,.432);
+  return {
+    root,
+    anchors: [node(cooler,.723,.439,-.278),node(chip,0,.119,0),node(board,-1.443,.035,.963)],
+    pose(spread) {
+      const lift = smooth(0,.96,spread);
+      const a = 1.49 - .752 * lift;
+      const sin = Math.sin(a), cos = Math.cos(a);
+      cooler.rotation.x = chip.rotation.x = board.rotation.x = a;
+      cooler.position.set(0, .126 * cos + 1.589 * spread, .126 * sin + .39 * spread);
+      chip.position.set(0, -.308 * cos, -.308 * sin + .326 * spread);
+      chip.scale.setScalar(1 + .39 * lift);
+      board.position.set(0, -.402 * cos - 1.34 * spread, -.402 * sin - .43 * spread);
+      guide.visible = spread > .018;
+      guide.scale.y = .747 * spread;
+      guide.material.opacity = .32 * spread;
     },
   };
 }

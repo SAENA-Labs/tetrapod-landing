@@ -91,11 +91,11 @@ export function flight(frame: WorldFrame, aspect: number, portrait: boolean) {
     .17 + .326 * smooth(1.598,1.984,p) - .167 * spread(2), -.21 + .355 * smooth(1.56,2.22,p));
   key(plunge, cover(6.2, 6.3, 4.57), 9.65, 1.548, -.31);
   key(smooth(2.552,2.72,p),
-    lerp(11.54, cover(6.69,10.41,6.23) + .51 * spread(3), descent),
-    lerp(14.33,10.42,descent), lerp(1.537, .396, descent) - .155 * spread(3),
-    lerp(-.31,.431,descent) + .172 * spread(3));
+    lerp(11.54, cover(7.32,12.18,7.91) + .56 * spread(3), descent),
+    lerp(14.33,12.43,descent), lerp(1.537, .334, descent) - .134 * spread(3),
+    lerp(-.31,-.386,descent) + .126 * spread(3));
   key(smooth(3.287,3.812,p),
-    cover(7.12,12.73,8.36) + .492 * spread(4), 12.92, .342 - .119 * spread(4),
+    cover(6.46,11.06,7.35) + .489 * spread(4), 12.92, .196 - .095 * spread(4),
     -.386 + .038 * smooth(3.812,4.28,p) + .638 * spread(4));
 
   // The return uses the same lens and bearing as the first frame.
@@ -121,3 +121,4 @@ export function flight(frame: WorldFrame, aspect: number, portrait: boolean) {
     transfer: smooth(3.274,3.721,p),
   };
 }
+

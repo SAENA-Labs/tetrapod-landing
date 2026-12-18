@@ -2,7 +2,7 @@ import * as T from "three";
 import { createAir } from "./air";
 import { createChamber, imprint } from "./chamber";
 import { flight, type WorldFrame } from "./flight";
-import { createMini, createRack } from "./hardware";
+import { createServer, createAccelerator } from "./hardware";
 import { attach, grain, lerp, node, release, smooth, studio } from "./kit";
 import { createLens } from "./lens";
 import { createConnector, createWorkflow } from "./systems";
@@ -47,13 +47,13 @@ export function createWorld(canvas: HTMLCanvasElement, capture = false) {
   const connector = createConnector(noise);
   const workflow = createWorkflow();
   const chamber = createChamber(noise);
-  const mini = createMini();
-  const rack = createRack();
-  const miniCloud = imprint(3.51, .74, 3.51, 71);
-  const rackCloud = imprint(4.07, .8, 4.82, 19);
-  mini.root.add(miniCloud.points);
-  rack.root.add(rackCloud.points);
-  const products = [connector, workflow, mini, rack];
+  const server = createServer();
+  const card = createAccelerator();
+  const serverCloud = imprint(3.68, 1.44, 5.39, 71);
+  const cardCloud = imprint(5.72,1.83,.875, 19);
+  server.root.add(serverCloud.points);
+  card.root.add(cardCloud.points);
+  const products = [connector, workflow, server, card];
   scene.add(chamber.root, ...products.map((part) => part.root));
   const subjects = [pod, ...products];
   const fill = attach(scene, new T.HemisphereLight(0xf4edff, 0x665681, .82));
@@ -135,25 +135,25 @@ export function createWorld(canvas: HTMLCanvasElement, capture = false) {
       chamber.root.position.copy(up).multiplyScalar(1.56 * fade);
       chamber.pose(seconds, cold, Math.max(take.spread(3), take.spread(4)), 1 - take.descent);
     }
-    mini.root.visible = p > 2.562 && p < 3.743;
-    if (mini.root.visible) {
+    server.root.visible = p > 2.562 && p < 3.743;
+    if (server.root.visible) {
       const birth = smooth(2.56,2.873,p);
-      mini.root.scale.setScalar(.16 + .84 * birth);
-      mini.root.position.copy(up).multiplyScalar(1.34 * take.transfer);
-      mini.root.position.y += .057 * Math.sin(seconds * .77);
-      mini.root.rotation.y = .092 * Math.sin(seconds * .372) - .74 * (1 - birth);
-      mini.pose(take.spread(3), seconds, p - 3);
-      miniCloud.pose(1 - smooth(2.705,2.985,p) + .67 * take.transfer, seconds);
+      server.root.scale.setScalar(.16 + .84 * birth);
+      server.root.position.copy(up).multiplyScalar(1.34 * take.transfer);
+      server.root.position.y += .057 * Math.sin(seconds * .77);
+      server.root.rotation.y = .092 * Math.sin(seconds * .372) - .74 * (1 - birth);
+      server.pose(take.spread(3), seconds, p - 3);
+      serverCloud.pose(1 - smooth(2.705,2.985,p) + .67 * take.transfer, seconds);
     }
-    rack.root.visible = p > 3.285 && p < 4.59;
-    if (rack.root.visible) {
+    card.root.visible = p > 3.285 && p < 4.59;
+    if (card.root.visible) {
       const retreat = smooth(4.281,4.568,p);
-      rack.root.position.copy(up).multiplyScalar(1.31 * (take.transfer - 1) + 1.41 * retreat);
-      rack.root.position.y += .073 * Math.cos(seconds * .71);
-      rack.root.rotation.y = -.563 + .066 * Math.cos(seconds * .38) + .64 * take.spread(4);
-      rack.root.scale.setScalar(.86 + .14 * take.transfer - retreat * .41);
-      rack.pose(take.spread(4), seconds, p - 4);
-      rackCloud.pose(.76 * (1 - take.transfer) + retreat, seconds);
+      card.root.position.copy(up).multiplyScalar(1.31 * (take.transfer - 1) + 1.41 * retreat);
+      card.root.position.y += .073 * Math.cos(seconds * .71);
+      card.root.rotation.y = -.046 + .071 * Math.cos(seconds * .38) + .087 * take.spread(4);
+      card.root.scale.setScalar(.86 + .14 * take.transfer - retreat * .41);
+      card.pose(take.spread(4), seconds, p - 4);
+      cardCloud.pose(.76 * (1 - take.transfer) + retreat, seconds);
     }
 
     lens.expose(scene, view, seconds, take.flare, take.caption, Number(portrait));
@@ -176,3 +176,4 @@ export function createWorld(canvas: HTMLCanvasElement, capture = false) {
   }
   return { resize, render, dispose };
 }
+
