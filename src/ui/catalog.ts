@@ -1,7 +1,7 @@
 export type Locale = "en" | "ko";
 export type Product = {
   name: string;
-  asset?: "mini" | "ace";
+  asset?: "server" | "gpu";
   en: ProductCopy;
   ko: ProductCopy;
 };
@@ -40,30 +40,30 @@ export const products: Product[] = [
   },
   {
     name: "sLLM Mini Box",
-    asset: "mini",
+    asset: "server",
     en: {
       field: "Local inference",
-      body: "What would it take to run a small language model at the worksite? We’re exploring how to fit the computing hardware into a compact device.",
-      layers: ["Enclosure", "Compute", "Base"],
+      body: "A full-size, multi-GPU server for a company’s own server room. The proposed design would run language models on site for AX and ERP tasks.",
+      layers: ["Cover", "GPU modules", "Chassis"],
     },
     ko: {
       field: "현장 추론",
-      body: "업무 현장에서 소형 언어 모델을 실행하려면 어떤 장비가 필요할까요? 필요한 연산 장치를 작은 본체에 담는 구성을 검토하고 있습니다.",
-      layers: ["덮개", "연산 장치", "하판"],
+      body: "사내 서버실에 설치하는 대형 멀티 GPU 서버입니다. AX와 ERP 업무에 필요한 언어 모델을 사내에서 실행하는 구성을 검토하고 있습니다.",
+      layers: ["덮개", "GPU 모듈", "섀시"],
     },
   },
   {
-    name: "GPU ACE",
-    asset: "ace",
+    name: "GPU AC",
+    asset: "gpu",
     en: {
       field: "AI acceleration",
-      body: "Running a model means repeating the same kinds of calculations many times. We’re exploring dedicated hardware for that work.",
-      layers: ["Cover", "Accelerators", "Chassis"],
+      body: "We’re researching an inference card that would encode fixed model weights in silicon. The goal is to move less data during repeated calculations.",
+      layers: ["Heatsink", "Inference chip", "Board"],
     },
     ko: {
       field: "AI 연산 가속",
-      body: "AI 모델을 실행할 때는 같은 종류의 계산을 여러 번 반복합니다. 이 연산을 전담할 하드웨어를 연구하고 있습니다.",
-      layers: ["상판", "가속기", "섀시"],
+      body: "모델의 고정 가중치를 실리콘 회로에 반영하는 추론 가속 카드를 연구합니다. 반복 계산에서 데이터 이동을 줄이는 것이 목표입니다.",
+      layers: ["방열판", "추론 칩", "기판"],
     },
   },
 ];
@@ -87,7 +87,7 @@ export const ui = {
     copy: "Copy prompt",
     copied: "Copied",
     manual: "Select the text and copy it manually.",
-    layers: "Explode view",
+    layers: "Exploded view",
     assemble: "Reassemble",
     gallery: "Gallery",
     views: ["Three-quarter", "Front", "Detail"],

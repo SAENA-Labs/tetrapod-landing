@@ -2,6 +2,8 @@ import type { Product } from "./catalog";
 
 export const site = {
   en: {
+    atlas: "Explore the system",
+    atlasTitle: "Inside the system",
     opening: "We design software and hardware for teams bringing AI into their everyday operations.",
     start: "Explore TETRAPOD",
     nav: "Menu",
@@ -18,7 +20,7 @@ export const site = {
     story: "What happens between a request and an approval?",
     storyDetail: [
       "Start with the record. ERP Connector explores how to retrieve it. AX Software takes the next question. Who should review the result, and how should the decision be recorded?",
-      "Then there’s the question of where a model runs. Explore the hardware behind local inference and dedicated AI computation.",
+      "Where does the model run? Explore the hardware behind local inference and dedicated AI computation.",
     ],
     sceneTitle: ["Look inside", "the four parts", "of TETRAPOD"],
     replay: "Start again",
@@ -50,6 +52,8 @@ export const site = {
     detail: "View product",
   },
   ko: {
+    atlas: "구조와 흐름 살펴보기",
+    atlasTitle: "구조와 흐름",
     opening: "기업의 일상 업무에 AI를 연결하는 소프트웨어와 하드웨어를 설계합니다.",
     start: "TETRAPOD 둘러보기",
     nav: "메뉴",
@@ -99,14 +103,11 @@ export const site = {
   },
 };
 export const destinations = ["home", "approach", "film", "products", "tour", "pilot"];
-export const images = ["erp", "ax", "mini-studio", "ace-studio"];
+export const images = ["erp", "ax", "server-studio", "gpu-studio"];
 export const angles = [
-  { path: "photography", name: "studio", en: "Studio", ko: "전체" },
-  { path: "photography", name: "installed", en: "In place", ko: "설치 모습" },
-  { path: "photography", name: "detail", en: "Close-up", ko: "근접" },
-  { path: "renders", name: "orbit", en: "Three-quarter", ko: "사선" },
-  { path: "renders", name: "front", en: "Front", ko: "정면" },
-  { path: "renders", name: "detail", en: "Surface", ko: "표면" },
+  { name: "studio", en: "Studio", ko: "전체" },
+  { name: "installed", en: "In place", ko: "설치 모습" },
+  { name: "detail", en: "Close-up", ko: "근접" },
 ];
 export const srcFor = (product: Product, i: number) =>
-  "/" + angles[i].path + "/" + product.asset + "-" + angles[i].name + ".webp";
+  "/photography/" + product.asset + "-" + angles[i].name + ".webp";

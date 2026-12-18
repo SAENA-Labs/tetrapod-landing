@@ -1,158 +1,168 @@
+import dynamic from "next/dynamic";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { makePrompt, products, ui, type Locale, type Product } from "./catalog";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { Bouncy } from "ldrs/react";
+import { Ambience, type Sound } from "./Ambience";
+import { Prompt, Brief } from "./Brief";
+import { products, ui, type Locale, type Product } from "./catalog";
+import { angles, destinations, images, site, srcFor } from "./content";
+import { seekChapter } from "./useFlight";
 
-export type Panel = "index" | "prompt" | Product;
+const Reel = dynamic(() => import("./Reel"), {
+  ssr: false,
+  loading: () => <Bouncy size={48} color="#EFE8FD" />,
+});
 
-type OverlayProps = {
-  panel: Panel;
-  lang: Locale;
-  chapter: number;
-  close: () => void;
-  jump: (point: number) => void;
-};
+const Atlas = dynamic(() => import("@/atlas/Atlas"), {
+  ssr: false,
+  loading: () => <div className="grid h-dvh place-items-center"><Bouncy size={48} color="#EFE8FD" /></div>,
+});
 
-export function Overlay({ panel, lang, chapter, close, jump }: OverlayProps) {
+export type Panel = "menu" | "prompt" | "reel" | Product | { brief: number } | { atlas: number };
+export type Show = Dispatch<SetStateAction<Panel | null>>;
+
+export function Language({ lang, toggle }: { lang: Locale; toggle: () => void }) {
+  return (
+    <button className="language" onClick={toggle}
+      aria-label={lang === "en" ? "한국어로 보기" : "View in English"}>
+      <span aria-current={lang === "en"}>EN</span> / <span aria-current={lang === "ko"}>KO</span>
+    </button>
+  );
+}
+
+type Props = { panel: Panel; lang: Locale; show: Show; toggle: () => void; sound: Sound };
+
+export function Overlay({ panel, lang, show, toggle, sound }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const c = site[lang];
   const text = ui[lang];
+  const kind = typeof panel === "string" ? panel : "brief" in panel ? "brief" : "atlas" in panel ? "atlas" : "details";
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
     return () => element.close();
   }, []);
-  const gallery = typeof panel === "object";
-
+  useEffect(() => { dialog.current!.scrollTop = 0; }, [kind]);
   return (
     <dialog
-      ref={dialog}
-      aria-labelledby="panel-title"
-      className={gallery ? "overlay gallery" : "overlay"}
-      onCancel={(event) => { event.preventDefault(); close(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) close(); }}
+      ref={dialog} aria-labelledby="panel-title" data-kind={kind} className="overlay"
+      onCancel={(event) => { event.preventDefault(); show(null); }}
+      onClick={(event) => { if (event.target === event.currentTarget) show(null); }}
     >
-      <button className="micro exit flex items-center gap-2" onClick={close}>
+      <button className="capsule dismiss" onClick={() => show(null)}>
         {text.close}
-        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor">
-          <path d="M2 2L14 14M14 2L2 14" />
+        <svg width="13" height="13" aria-hidden="true" stroke="currentColor" strokeWidth="1.5">
+          <path d="M1 1L12 12M12 1L1 12" />
         </svg>
       </button>
-
-      {gallery ? (
-        <Gallery product={panel} lang={lang} />
-      ) : panel === "index" ? (
-        <nav className="index-menu">
-          <h2 id="panel-title" className="micro eyebrow">{text.index}</h2>
-          {[text.home, ...products.map((p) => p.name)].map((title, i) => (
-            <button
-              key={title}
-              className="flex w-full items-center text-left"
-              aria-current={i === chapter ? "location" : undefined}
-              onClick={() => { close(); jump(i); }}
-            >
-              <span className="micro">0{i}</span>
-              {title}
-              <span className="index-arrow ml-auto" aria-hidden="true">↗</span>
-            </button>
+      {panel === "menu" ? (
+        <nav className="sheet menu">
+          <h2 id="panel-title" className="sr-only">{c.nav}</h2>
+          {c.sections.map((label, i) => (
+            <a key={i} className="menu-entry" href={"#" + destinations[i]} onClick={() => show(null)}>
+              {label}<span>↗</span>
+            </a>
           ))}
+          <section className="menu-atlas">
+            <p className="eyeline">{c.atlas}</p>
+            <div className="grid grid-cols-2">
+              {products.map((product, i) => (
+                <button key={product.name} onClick={() => show({ atlas: i })}>{product.name} ↗</button>
+              ))}
+            </div>
+          </section>
+          <div className="menu-tools flex flex-wrap items-center justify-between gap-3">
+            <Ambience lang={lang} sound={sound} />
+            <Language lang={lang} toggle={toggle} />
+            <button className="capsule dark" onClick={() => show("prompt")}>{text.ai}<i /></button>
+          </div>
         </nav>
-      ) : (
-        <Prompt lang={lang} />
+      ) : panel === "prompt" ? <Prompt lang={lang} /> : panel === "reel" ? (
+        <>
+          <h2 className="sr-only" id="panel-title">{c.reel}</h2>
+          <Reel lang={lang} />
+        </>
+      ) : "atlas" in panel ? (
+        <>
+          <h2 className="sr-only" id="panel-title">{products[panel.atlas].name} · {c.atlasTitle}</h2>
+          <Atlas lang={lang} index={panel.atlas} />
+        </>
+      ) : "brief" in panel ? <Brief lang={lang} start={panel.brief} /> : (
+        <ProductProfile key={panel.name} product={panel} show={show} lang={lang} />
       )}
     </dialog>
   );
 }
 
-function Prompt({ lang }: { lang: Locale }) {
-  const input = useRef<HTMLTextAreaElement>(null);
-  const [copied, setCopied] = useState<"copy" | "copied" | "manual">("copy");
-  const text = ui[lang];
-  const prompt = makePrompt(lang);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setCopied("copied");
-    } catch {
-      input.current?.focus();
-      input.current?.select();
-      setCopied("manual");
-    }
-  };
-
-  return (
-    <section className="prompt">
-      <p className="micro eyebrow">{text.ai}</p>
-      <h2 className="display" id="panel-title">{text.promptTitle}</h2>
-      <p>{text.promptIntro}</p>
-      <textarea ref={input} aria-label={text.promptTitle} readOnly value={prompt} />
-      <div className="flex flex-wrap items-center gap-4" aria-live="polite">
-        <button className="bracket micro" onClick={copy}>
-          {copied === "copied" ? text.copied : text.copy}
-        </button>
-        {copied === "manual" && <small>{text.manual}</small>}
-      </div>
-    </section>
-  );
-}
-
-const angles = ["orbit", "front", "detail"];
-function Gallery({ product, lang }: { product: Product; lang: Locale }) {
+function ProductProfile({ product, lang, show }: { product: Product; lang: Locale; show: Show }) {
   const [slide, setSlide] = useState(0);
-  const start = useRef<number | null>(null);
+  const touch = useRef<number | null>(null);
+  const c = site[lang];
   const text = ui[lang];
-  function advance(by: number) {
-    setSlide((current) => (current + by + angles.length) % angles.length);
+  const index = products.indexOf(product);
+  const hardware = Boolean(product.asset);
+  function navigate(step: number) {
+    setSlide((current) => (current + step + angles.length) % angles.length);
   }
   useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "ArrowRight") advance(1);
-      if (event.key === "ArrowLeft") advance(-1);
+    if (!hardware) return;
+    function key(event: KeyboardEvent) {
+      if (event.key === "ArrowRight") navigate(1);
+      if (event.key === "ArrowLeft") navigate(-1);
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [hardware]);
   return (
-    <figure
-      className="gallery-frame absolute inset-0 select-none"
-      onPointerDown={(event) => { start.current = event.clientX; }}
-      onPointerUp={(event) => {
-        if (start.current === null) return;
-        const dx = event.clientX - start.current;
-        if (Math.abs(dx) > 44) advance(dx < 0 ? 1 : -1);
-        start.current = null;
-      }}
-    >
-      <div className="photo absolute inset-0">
-        {angles.map((angle, i) => (
+    <div className="profile sheet">
+      <figure className="profile-image">
+        <div className="photo relative overflow-hidden"
+          onPointerDown={(e) => { touch.current = e.clientX; }}
+          onPointerUp={(e) => {
+            if (touch.current === null || !hardware) return;
+            const distance = e.clientX - touch.current;
+            if (Math.abs(distance) > 36) navigate(distance < 0 ? 1 : -1);
+            touch.current = null;
+          }}
+        >
           <Image
-            key={angle}
-            src={"/renders/" + product.asset + "-" + angle + ".webp"}
-            alt={product.name + " / " + text.views[i]}
-            aria-hidden={slide !== i}
-            fill unoptimized draggable={false}
-            className={slide === i ? "photo-active" : ""}
+            src={hardware ? srcFor(product, slide) : "/photography/" + images[index] + ".webp"}
+            alt={product.name + (hardware ? " / " + angles[slide][lang] : "")}
+            fill unoptimized draggable={false} className="object-contain"
           />
-        ))}
-      </div>
-      <figcaption className="absolute" aria-live="polite">
-        <h2 className="display" id="panel-title">{product.name}</h2>
-        <p className="micro">0{slide + 1} / 0{angles.length} &nbsp; {text.views[slide]}</p>
-      </figcaption>
-      <div className="gallery-controls absolute flex items-center justify-center gap-4">
-        <button className="arrow" aria-label={text.prev} onClick={() => advance(-1)}>←</button>
-        {angles.map((angle, i) => (
-          <button
-            className="thumb"
-            key={angle}
-            onClick={() => setSlide(i)}
-            aria-label={text.views[i]}
-            aria-pressed={slide === i}
-          >
-            <Image unoptimized width={84} height={56} src={"/renders/" + product.asset + "-" + angle + ".webp"} alt="" />
-          </button>
-        ))}
-        <button className="arrow" aria-label={text.next} onClick={() => advance(1)}>→</button>
-      </div>
-    </figure>
+        </div>
+        {hardware && (
+          <>
+            <div className="thumbs flex items-center justify-between">
+              {angles.map((view, i) => (
+                <button key={i} onClick={() => setSlide(i)} aria-label={view[lang]} aria-pressed={slide === i}>
+                  <Image width={96} height={64} unoptimized src={srcFor(product, i)} alt="" />
+                </button>
+              ))}
+            </div>
+            <figcaption className="flex items-center justify-between eyeline">
+              <button aria-label={text.prev} onClick={() => navigate(-1)}>←</button>
+              <span aria-live="polite">{angles[slide][lang]} &nbsp; / &nbsp; 0{slide + 1}</span>
+              <button aria-label={text.next} onClick={() => navigate(1)}>→</button>
+            </figcaption>
+          </>
+        )}
+      </figure>
+      <section className="profile-copy">
+        <p className="eyeline">0{index + 1} / {product[lang].field}</p>
+        <h2 id="panel-title">{product.name}</h2>
+        <p>{product[lang].body}</p>
+        <p className="eyeline">{c.example}</p>
+        <p>{c.steps[index]}</p>
+        <div className="flex flex-wrap gap-3">
+          <button className="capsule dark" onClick={() => show({ atlas: index })}>{c.atlas}<span>↗</span></button>
+          <button className="capsule" onClick={() => {
+            show(null);
+            requestAnimationFrame(() => seekChapter(index + 1));
+          }}>{c.all}<span>↓</span></button>
+          <button className="capsule" onClick={() => show({ brief: index })}>{c.plan}<span>↗</span></button>
+        </div>
+      </section>
+    </div>
   );
 }
