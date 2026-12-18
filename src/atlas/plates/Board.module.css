@@ -1,0 +1,57 @@
+.figure {
+  margin: 0;
+  background: radial-gradient(#b69fdd26 .7px,transparent 1px) 0 0 / 16px 16px, #14121f;
+  border: 1px solid var(--line);
+  padding: 0 clamp(8px,1.28vw,24px) clamp(8px,1vw,18px);
+}
+.ribbon, .ribbon button, .actions, .actions button { display: flex; align-items: center; }
+.ribbon {
+  justify-content: space-between;
+  gap: .7em;
+  min-height: 48px;
+  font: 400 clamp(11px,.86vw,15px)/1.35 var(--mono);
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: .9em;
+}
+.ribbon button { min-height: 44px; gap: .65em; color: var(--signal); text-align: start; }
+.ribbon button:hover, .actions button:enabled:hover { color: var(--ink); }
+.view { display: block; width: 100%; }
+.view text { font: 400 23px var(--mono); }
+.demo { margin-top: var(--space); padding-top: var(--space); border-top: 1px solid var(--line); }
+.scope {
+  margin-top: 1.25em;
+  font: 400 clamp(12px, .96vw, 16px)/1.4 var(--mono);
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.scope > div {
+  display: grid;
+  grid-template-columns: 5.6em minmax(0,1fr);
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  min-height: 46px;
+}
+.scope svg { width: 100%; height: 46px; overflow: visible; }
+.actions { gap: 0 1.2em; flex-wrap: wrap; padding-block: 1.42em .5em; }
+.actions button { min-height: 44px; gap: 1.3em; color: var(--muted); }
+.actions button:first-child {
+  border-radius: 99px;
+  padding: .54em 1.26em;
+  background: var(--signal);
+  color: var(--paper);
+}
+.actions button:first-child:hover { background: var(--ink); color: var(--paper); }
+.actions button:nth-child(2) { color: #f2c9aa; }
+.actions button:last-child { text-decoration: underline; text-underline-offset: .28em; }
+@media (max-width: 560px) {
+  .view text { font-size: 27px; }
+  .actions { gap: 0 .95em; }
+  .actions button { font-size: .95em; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .layer { transition: transform .46s cubic-bezier(.2,.64,.15,1); }
+  .view g { transition: color .22s; }
+  .view .layer { transition-property: transform; transition-duration: .46s; }
+}
