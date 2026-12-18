@@ -135,16 +135,79 @@ function Hardware({ lang, index, go }: Props & { go: Navigate }) {
   );
 }
 
+// The standalone viewer sizes its SVG to 82vh and puts its controls and
+// caption outside it. Base that limit on the Atlas viewport so growing the
+// frame to fit the whole page cannot grow the graphic again.
+function fitLayerViewer(frame: HTMLIFrameElement) {
+  const doc = frame.contentDocument;
+  const page = doc?.querySelector(".sc-page");
+  if (!doc || !page) return;
+  const style = doc.createElement("style");
+  style.textContent = `
+    body { min-height: 0; }
+    .sc-page:not(.sc-full) .sc-stage:not(.is-sized) > .sc-svg {
+      max-height: var(--atlas-canvas-height);
+    }
+    .sc-page:not(.sc-full) .sc-stage:not(.is-zoomed) { touch-action: pan-y pinch-zoom; }
+    @media (max-width: 760px) {
+      .sc-page:not(.sc-full) .sc-stage.is-sized:has(> .sc-panel:not([hidden])) {
+        overflow-y: auto;
+        touch-action: pan-y;
+      }
+    }
+  `;
+  doc.head.append(style);
+
+  const setLimit = () => {
+    const height = Math.max(660, Math.min(1120, Math.round(window.innerHeight * .82)));
+    doc.documentElement.style.setProperty("--atlas-canvas-height", height + "px");
+  };
+  setLimit();
+  window.addEventListener("resize", setLimit);
+  // Include wrapped toolbar rows, translated captions and the mobile
+  // inspector, which opens beneath the drawing on narrow screens.
+  const fit = () => {
+    if (page.classList.contains("sc-full")) return;
+    const border = frame.offsetHeight - frame.clientHeight;
+    frame.style.height = Math.ceil(doc.body.getBoundingClientRect().height + border) + "px";
+  };
+  const observer = new ResizeObserver(fit);
+  observer.observe(doc.body, { box: "border-box" });
+  fit();
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", setLimit);
+    style.remove();
+    doc.documentElement.style.removeProperty("--atlas-canvas-height");
+    frame.style.removeProperty("height");
+  };
+}
+
 function Diagram({ lang, index, mode }: Props & { mode: "flow" | "layers" }) {
   const item = products[index];
   const src = '/diagrams/' + item.id + '-' + mode + '-' + lang + '.html';
   const name = item.name + " · " + sections[mode][lang];
   const ko = lang === "ko";
+  const viewer = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    const frame = viewer.current;
+    if (!frame || mode !== "layers") return;
+    let detach: ReturnType<typeof fitLayerViewer>;
+    const load = () => {
+      detach?.();
+      detach = fitLayerViewer(frame);
+    };
+    frame.addEventListener("load", load);
+    if (frame.contentDocument?.readyState === "complete") load();
+    return () => {
+      frame.removeEventListener("load", load);
+      detach?.();
+    };
+  }, [mode, src]);
   return (
-    <figure className={s.diagram}>
-      <iframe key={src} src={src} title={name} allow="fullscreen" />
+    <figure className={s.diagram} data-mode={mode}>
+      <iframe ref={viewer} key={src} src={src} title={name} allow="fullscreen" />
       <figcaption>
-        <span>SeeCode</span>
         <a href={src} target="_blank" rel="noopener noreferrer">
           {ko ? "새 탭에서 크게 보기" : "Open full diagram"} ↗
         </a>

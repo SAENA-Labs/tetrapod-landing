@@ -196,9 +196,16 @@
   background: #1a1a1a;
   height: clamp(520px, 72dvh, 950px);
 }
+/* Layers scroll with the reader. Reserve space until the viewer reports
+   its content height, including its controls and inspector. */
+.diagram[data-mode="layers"] { position: static; }
+.diagram[data-mode="layers"] iframe {
+  min-height: clamp(690px, 80dvh, 980px);
+  height: clamp(830px, calc(82dvh + 300px), 1420px);
+}
 .diagram figcaption {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
   color: var(--dimmed);
   font: 400 12px/1.4 var(--atlas-mono);
