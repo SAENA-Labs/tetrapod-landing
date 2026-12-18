@@ -1,9 +1,9 @@
 {
   "type": "architecture",
   "lang": "ko",
-  "title": "사내 모델 실행",
-  "subtitle": "사내 서버실에 설치하는 멀티 GPU 서버의 데이터 처리 구성안입니다.",
-  "caption": "실제 업무량에 맞춰 GPU 용량과 메모리, 전력 및 냉각 조건을 검토해야 합니다.",
+  "title": "사내 서버의 추론 과정",
+  "subtitle": "여러 장의 GPU로 사내 업무 요청을 처리하는 구성안입니다.",
+  "caption": "업무량에 따라 필요한 GPU 수와 메모리 용량이 달라집니다. 전력과 냉각 조건도 함께 검토합니다.",
   "eyebrow": "TETRAPOD   /   sLLM Mini Box",
   "motion": "trace",
   "skin": "dark",
@@ -17,7 +17,7 @@
       "id": "network",
       "row": 0,
       "col": 1,
-      "label": "사내 요청",
+      "label": "업무 요청",
       "sub": "AX · ERP",
       "icon": "server",
       "kind": "input"
@@ -42,7 +42,7 @@
       "row": 2,
       "col": 1,
       "label": "시스템 RAM",
-      "sub": "입력 준비"
+      "sub": "데이터 준비"
     },
     {
       "id": "gpu",
@@ -57,7 +57,7 @@
       "id": "watch",
       "row": 3,
       "col": 0,
-      "label": "설비 점검",
+      "label": "서버 상태",
       "sub": "전력 · 냉각",
       "kind": "optional"
     },
@@ -65,8 +65,8 @@
       "id": "response",
       "row": 4,
       "col": 1,
-      "label": "사내 응답",
-      "sub": "업무에 전달",
+      "label": "응답 전송",
+      "sub": "요청한 부서",
       "kind": "external"
     }
   ],
@@ -86,7 +86,7 @@
     [
       "nvme",
       "ram",
-      "적재"
+      "불러오기"
     ],
     [
       "ram",

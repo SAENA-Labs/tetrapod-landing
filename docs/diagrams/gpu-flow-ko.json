@@ -1,9 +1,9 @@
 {
   "type": "architecture",
   "lang": "ko",
-  "title": "고정 가중치 연산",
-  "subtitle": "계수를 회로에 반영하는 추론 가속 연구의 연산 흐름입니다.",
-  "caption": "KV 캐시는 실행 중 바뀝니다. 선택적 어댑터 가중치는 고정된 기본 가중치와 별도로 관리합니다.",
+  "title": "고정 가중치로 계산하는 과정",
+  "subtitle": "모델의 일부 가중치를 회로에 직접 구현하는 방식을 연구합니다.",
+  "caption": "추론 중에 KV 캐시는 계속 갱신됩니다. 어댑터를 쓸 경우 별도로 관리하는 가중치로 결과를 보정합니다.",
   "eyebrow": "TETRAPOD   /   GPU AC",
   "motion": "trace",
   "skin": "dark",
@@ -18,7 +18,7 @@
       "row": 0,
       "col": 0,
       "label": "KV 캐시",
-      "sub": "실행 상태",
+      "sub": "이전 토큰 정보",
       "kind": "store"
     },
     {
@@ -34,14 +34,14 @@
       "row": 1,
       "col": 0,
       "label": "고정 회로",
-      "sub": "기본 계수",
+      "sub": "고정 가중치",
       "focal": true
     },
     {
       "id": "term",
       "row": 1,
       "col": 1,
-      "label": "가중 연산",
+      "label": "곱셈",
       "sub": "입력 × 가중치"
     },
     {
@@ -49,14 +49,14 @@
       "row": 2,
       "col": 1,
       "label": "누산",
-      "sub": "항의 합"
+      "sub": "곱한 값 더하기"
     },
     {
       "id": "adapter",
       "row": 2,
       "col": 0,
       "label": "어댑터",
-      "sub": "가변 가중치",
+      "sub": "교체 가능",
       "kind": "optional"
     },
     {
@@ -83,7 +83,7 @@
     [
       "fixed",
       "term",
-      "계수"
+      "가중치"
     ],
     [
       "term",

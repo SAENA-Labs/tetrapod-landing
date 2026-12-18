@@ -2,8 +2,8 @@
   "type": "flowchart",
   "lang": "ko",
   "title": "AI 초안 검토",
-  "subtitle": "업무 요청부터 결정 기록까지 연결하는 업무 흐름 설계안입니다.",
-  "caption": "담당자는 요청을 보류할 수 있습니다. 승인과 보류 모두 근거 자료를 함께 남깁니다.",
+  "subtitle": "AI 에이전트가 자료를 대조해 초안을 만들고 담당자가 결재합니다.",
+  "caption": "승인할 때는 판단 근거를, 보류할 때는 사유와 추가로 필요한 자료를 기록합니다.",
   "eyebrow": "TETRAPOD   /   AX Software",
   "motion": "trace",
   "skin": "dark",
@@ -24,7 +24,7 @@
       "id": "sources",
       "row": 1,
       "col": 0,
-      "label": "근거 조회",
+      "label": "자료 조회",
       "sub": "출처 · 버전",
       "kind": "store"
     },
@@ -40,14 +40,14 @@
       "row": 3,
       "col": 0,
       "label": "초안 작성",
-      "sub": "근거 연결",
+      "sub": "출처 표시",
       "icon": "document"
     },
     {
       "id": "decision",
       "row": 4,
       "col": 0,
-      "label": "승인할까?",
+      "label": "승인 여부",
       "shape": "decision",
       "focal": true
     },
@@ -56,14 +56,14 @@
       "row": 4,
       "col": 1,
       "label": "보류",
-      "sub": "사유 명시",
+      "sub": "사유 기록",
       "kind": "optional"
     },
     {
       "id": "log",
       "row": 5,
       "col": 0,
-      "label": "감사 기록",
+      "label": "결재 기록",
       "sub": "검토자 · 결과",
       "kind": "store"
     }

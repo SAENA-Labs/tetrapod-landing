@@ -2,8 +2,8 @@
   "type": "flowchart",
   "lang": "ko",
   "title": "ERP 기록 대조",
-  "subtitle": "거래 검토를 위한 읽기 전용 조회 흐름입니다.",
-  "caption": "예외는 담당자가 검토합니다. 커넥터가 원장을 자동으로 변경하지 않습니다.",
+  "subtitle": "권한이 있는 ERP 기록을 조회해 원장과 대조합니다.",
+  "caption": "누락이나 중복, 수량 차이가 있으면 처리를 보류하고 담당자가 확인합니다. 원장은 자동으로 수정하지 않습니다.",
   "eyebrow": "TETRAPOD   /   ERP Connector",
   "motion": "trace",
   "skin": "dark",
@@ -25,21 +25,21 @@
       "row": 1,
       "col": 1,
       "label": "기록 조회",
-      "sub": "허용된 출처",
+      "sub": "조회 권한 확인",
       "kind": "store"
     },
     {
       "id": "complete",
       "row": 2,
       "col": 1,
-      "label": "이상 없음?",
+      "label": "누락·중복?",
       "shape": "decision"
     },
     {
       "id": "exceptions",
       "row": 2,
       "col": 0,
-      "label": "예외 표시",
+      "label": "항목 표시",
       "sub": "누락 · 중복",
       "kind": "muted"
     },
@@ -47,7 +47,7 @@
       "id": "match",
       "row": 3,
       "col": 1,
-      "label": "원장 일치?",
+      "label": "수량 일치?",
       "shape": "decision",
       "focal": true
     },
@@ -56,7 +56,7 @@
       "row": 3,
       "col": 0,
       "label": "보류",
-      "sub": "사유 확인",
+      "sub": "원인 확인",
       "kind": "optional"
     },
     {
@@ -64,7 +64,7 @@
       "row": 4,
       "col": 1,
       "label": "담당자 검토",
-      "sub": "기록 · 원장",
+      "sub": "발주서 · 원장",
       "shape": "terminal",
       "icon": "person"
     }
@@ -85,13 +85,13 @@
     [
       "complete",
       "match",
-      "예",
+      "아니요",
       "primary"
     ],
     [
       "complete",
       "exceptions",
-      "아니요"
+      "예"
     ],
     [
       "exceptions",
