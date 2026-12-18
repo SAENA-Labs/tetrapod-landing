@@ -1,3 +1,4 @@
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
@@ -18,12 +19,13 @@ const Atlas = dynamic(() => import("@/atlas/Atlas"), {
 export type Panel = "menu" | "prompt" | Product | { brief: number } | { atlas: number; section?: Section };
 export type Show = Dispatch<SetStateAction<Panel | null>>;
 
-export function Language({ lang, toggle }: { lang: Locale; toggle: () => void }) {
+export function Language({ lang }: { lang: Locale }) {
   return (
-    <button className="language" onClick={toggle}
+    <Link className="language" href={lang === "en" ? "/ko" : "/"}
+      prefetch={false} scroll={false} hrefLang={lang === "en" ? "ko" : "en"}
       aria-label={lang === "en" ? "한국어로 보기" : "View in English"}>
       <span aria-current={lang === "en"}>EN</span> / <span aria-current={lang === "ko"}>KO</span>
-    </button>
+    </Link>
   );
 }
 
@@ -44,9 +46,9 @@ export function InfoLinks() {
   );
 }
 
-type Props = { panel: Panel; lang: Locale; show: Show; toggle: () => void };
+type Props = { panel: Panel; lang: Locale; show: Show };
 
-export function Overlay({ panel, lang, show, toggle }: Props) {
+export function Overlay({ panel, lang, show }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const c = site[lang];
   const text = ui[lang];
@@ -87,7 +89,7 @@ export function Overlay({ panel, lang, show, toggle }: Props) {
           </section>
           <InfoLinks />
           <div className="menu-tools flex flex-wrap items-center justify-between gap-3">
-            <Language lang={lang} toggle={toggle} />
+            <Language lang={lang} />
             <button className="capsule dark" onClick={() => show("prompt")}>{text.ai}<i /></button>
           </div>
         </nav>

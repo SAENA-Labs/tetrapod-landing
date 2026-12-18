@@ -22,7 +22,7 @@ export const site = {
       `Imagine a purchase order lists 24 parts, but the ledger shows 22. Is a delivery still on its way, or is an entry missing? ${company.en.name} is exploring how AI can help people find the records they need to answer questions like these.`,
     toProducts: "Meet the products",
     productTitle: "Our products",
-    productIntro: "Software for checking records and reviewing decisions. Hardware for running AI models on site.",
+    productIntro: "TETRAPOD combines ERP record checks, AI-assisted reviews and on-premises inference research at Saena Labs.",
     softwareAlt: [
       "A single link connects two networks of blue and violet nodes.",
       "Three teams in one office work with AI agents.",
@@ -82,7 +82,7 @@ export const site = {
       "가령 부품을 24개 발주했는데 원장에는 22개만 기록돼 있다고 해 볼까요? 두 개가 아직 도착하지 않은 걸까요? 입고 기록이 빠진 걸까요? 저희는 담당자가 AI로 이런 차이를 찾아내고 원인을 파악하는 방법을 연구합니다.",
     toProducts: "제품 살펴보기",
     productTitle: "제품 소개",
-    productIntro: "기록 대조와 문서 결재를 돕는 소프트웨어부터 AI 모델을 실행하는 서버와 추론 가속 카드까지 살펴보세요.",
+    productIntro: "세나의 테트라포드(TETRAPOD)는 ERP 기록 대조와 AI 검토 초안 작성, 사내 서버에서의 추론을 연결하는 기업용 AI 시스템입니다.",
     softwareAlt: [
       "파란색과 보라색 점으로 표현한 두 데이터망이 한 줄로 이어집니다.",
       "한 사무실에서 세 팀이 AI 에이전트와 함께 일하고 있습니다.",

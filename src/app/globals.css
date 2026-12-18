@@ -64,6 +64,7 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visi
 .toolbar { right: var(--edge); gap: clamp(10px, 1.35vw, 25px); }
 .toolbar .ask { min-width: 9.3em; }
 .toolbar .language {
+  display: inline-flex; align-items: center; gap: .25em;
   height: var(--key); border-radius: 99px; padding: 0 1.12em; white-space: nowrap;
   background: var(--light); text-transform: uppercase; color: #676776;
 }
@@ -371,4 +372,26 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visi
   .portfolio-guide { width: 100%; }
   .portfolio-guide .entry-atlas { font-size: 13px; }
   .portfolio-guide > p { width: 100%; }
+}
+
+.product-grid > article { scroll-margin-top: calc(var(--roof) + var(--key) + 16px); }
+.product-summary {
+  margin-top: .8em; max-width: 56ch; color: #464354;
+  font-size: clamp(16px, 1.13vw, 21px); line-height: 1.48; letter-spacing: -.012em;
+}
+.product-guide-link {
+  display: inline-flex; align-items: center; gap: .5em; color: #542197;
+  min-height: 44px; margin-top: .4em; font-size: clamp(15px, 1.06vw, 19px);
+}
+.product-guide-link span { transition: transform .24s ease; }
+.product-guide-link:hover span { transform: translate(2px,-2px); }
+@media (prefers-reduced-motion: reduce) { .product-guide-link:hover span { transform: none; } }
+
+/* Keep the written guide reachable when scripts cannot start the 3D tour. */
+@media (scripting: none) {
+  .boot, .kinetic, .toolbar button, .product-links, .cover-focus,
+  #inference, #campus, #tour, #pilot, #server, .site-footer button { display: none; }
+  .opening { min-height: auto; padding-bottom: 4rem; }
+  .opening h1 { margin-top: 5rem; }
+  .entry { pointer-events: none; }
 }
