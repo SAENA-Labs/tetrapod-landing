@@ -56,6 +56,7 @@ type Captions = {
   draft: string;
   close: string;
   details: string;
+  research: string;
 };
 
 export const captions: Record<Locale, Captions> = {
@@ -77,6 +78,7 @@ export const captions: Record<Locale, Captions> = {
     draft: "Read the draft",
     close: "Close",
     details: "Explore the system",
+    research: "GPU AC research",
     paragraphs: [
       ["Arrival", "From the city to silicon", ""],
       ["Approach", "Above the clouds", ""],
@@ -114,6 +116,7 @@ export const captions: Record<Locale, Captions> = {
     draft: "초안 읽기",
     close: "닫기",
     details: "구조와 작동 원리",
+    research: "GPU AC 연구 보기",
     paragraphs: [
       ["도심 상공", "도시에서 실리콘 원자까지", ""],
       ["진입", "구름 위에서", ""],

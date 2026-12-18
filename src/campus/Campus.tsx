@@ -89,7 +89,7 @@ export function Campus({ lang, paused, explore }: Props) {
     else document.getElementById("review")?.scrollIntoView();
   };
   const back = () => { if (index > 0) jump(stops[index - 1]); };
-  const detail = p === 1 || p === 2 ? 0 : p === 5 || p === 6 ? 2 : null;
+  const detail = p === 1 || p === 2 ? 0 : p === 5 || p === 6 ? 2 : p >= 7 ? 3 : null;
   return (
     <section id="campus" className={s.rail} style={{ height: (span + 1) * 100 + "svh" }}
       aria-labelledby="campus-title">
@@ -150,7 +150,9 @@ export function Campus({ lang, paused, explore }: Props) {
               <button className={s.link} onClick={() => setDraft(true)} aria-haspopup="dialog">{t.draft} ↗</button>
             )}
             {detail !== null && (
-              <button className={s.link} onClick={() => explore(detail)} aria-haspopup="dialog">{t.details} ↗</button>
+              <button className={s.link} onClick={() => explore(detail)} aria-haspopup="dialog">
+                {detail === 3 ? t.research : t.details} ↗
+              </button>
             )}
           </div>
         )}
