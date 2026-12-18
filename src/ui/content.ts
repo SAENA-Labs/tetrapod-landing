@@ -3,16 +3,19 @@ import type { Product } from "./catalog";
 export const site = {
   en: {
     atlas: "Explore the system",
-    chipTour: "Explore the chip in 3D",
+    actions: ["Match ERP records", "Trace the evidence", "Inspect the server", "Explore the chip in 3D"],
+    secondary: ["Six industries", "Local inference", "Local inference", "Board research"],
+    profilePart: "Explore the design",
+    inferenceTitle: "Local inference",
+    inferenceLink: "Plan a local workload",
     chipLink: "3D chip tour",
-    chipExample: "What stays in memory",
     chipMemory: "Activations and the key–value cache still need memory. Changing a hardwired weight would require a circuit change.",
     mainTour: "Product tour",
     atlasTitle: "Inside the system",
     opening: "We design software and hardware for teams bringing AI into their everyday operations.",
     start: "Explore TETRAPOD",
     nav: "Menu",
-    sections: ["Overview", "Our approach", "Products", "sLLM Mini Box", "City to silicon", "3D tour", "Plan a pilot"],
+    sections: ["Overview", "Our approach", "Products", "Local inference", "sLLM Mini Box", "City to silicon", "3D tour", "Plan a pilot"],
     claim: ["From a record", "to a decision."],
     approach:
       "Imagine a purchase order lists 24 parts, but the ledger shows 22. Is a delivery still on its way, or is an entry missing? At Saena Labs, we’re exploring how AI can help people find the records they need to answer questions like these.",
@@ -40,7 +43,7 @@ export const site = {
       "If the purchase order and ledger disagree, which entries should a reviewer see together?",
       "If a reviewer overrides an AI suggestion, what should the approval record preserve?",
       "Which language tasks would benefit from running a model on site?",
-      "Which recurring calculations make sense to move to a dedicated accelerator?",
+      "Which model weights could stay fixed as requests change?",
     ],
     launch: "Start with one workflow",
     invite: ["What would", "you try first?"],
@@ -60,16 +63,19 @@ export const site = {
   },
   ko: {
     atlas: "구조와 작동 원리",
-    chipTour: "칩 내부 3D로 보기",
+    actions: ["ERP 기록 대조하기", "근거 추적하기", "서버 구조 살펴보기", "칩 내부 3D로 보기"],
+    secondary: ["6개 산업별 사례", "사내 추론", "사내 추론", "보드 연구"],
+    profilePart: "구성 요소 살펴보기",
+    inferenceTitle: "사내 추론",
+    inferenceLink: "사내 추론 수요 살펴보기",
     chipLink: "칩 내부 3D",
-    chipExample: "메모리에 남는 데이터",
     chipMemory: "입력에 따라 달라지는 활성값과 키·값 캐시(KV 캐시)에는 여전히 메모리가 필요합니다. 회로에 새긴 가중치를 바꾸려면 회로 자체를 바꿔야 합니다.",
     mainTour: "제품 투어",
     atlasTitle: "구조와 작동 원리",
     opening: "기업이 업무에 AI를 도입할 때 필요한 소프트웨어와 서버를 설계합니다.",
     start: "TETRAPOD 둘러보기",
     nav: "메뉴",
-    sections: ["처음으로", "우리가 하는 일", "제품 소개", "sLLM Mini Box", "도시에서 원자까지", "제품 3D 투어", "시범 도입 계획"],
+    sections: ["처음으로", "우리가 하는 일", "제품 소개", "사내 추론", "sLLM Mini Box", "도시에서 원자까지", "제품 3D 투어", "시범 도입 계획"],
     claim: ["발주한 부품이", "두 개 모자란다면?"],
     approach:
       "가령 부품을 24개 발주했는데 원장에는 22개만 기록돼 있다고 해 볼까요? 두 개가 아직 도착하지 않은 걸까요? 입고 기록이 빠진 걸까요? 저희는 담당자가 AI로 이런 차이를 찾아내고 원인을 파악하는 방법을 연구합니다.",
@@ -97,7 +103,7 @@ export const site = {
       "발주서와 원장의 수량이 다를 때, 담당자가 어떤 항목을 나란히 보면 원인을 찾기 쉬울까요?",
       "담당자가 AI의 제안과 다른 결정을 내렸다면, 결재 기록에 어떤 근거를 남겨야 할까요?",
       "문서 요약이나 보고서 작성처럼 언어 모델을 활용하는 업무 중 사내 서버에서 처리해야 할 일은 무엇인가요?",
-      "반복해서 수행하는 계산 중 전용 가속기에 맡기면 좋을 작업은 무엇인가요?",
+      "요청이 달라져도 회로에 고정해 둘 수 있는 모델 가중치는 무엇인가요?",
     ],
     launch: "우리 팀의 AI 활용법",
     invite: ["어떤 일부터", "맡겨 볼까요?"],
@@ -117,7 +123,8 @@ export const site = {
   },
 };
 
-export const destinations = ["home", "approach", "products", "server", "campus", "tour", "pilot"];
+export const secondaryViews = ["industries", "inference", "inference", "board"] as const;
+export const destinations = ["home", "approach", "products", "inference", "server", "campus", "tour", "pilot"];
 export const images = ["erp", "ax", "server-studio", "gpu-studio"];
 export const angles = [
   { name: "studio", en: "Studio", ko: "전체 모습" },

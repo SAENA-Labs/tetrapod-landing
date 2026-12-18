@@ -296,3 +296,17 @@ footer {
   .opening:has(.boot[aria-hidden="true"]) h1 { animation: unveil .79s cubic-bezier(.23,.75,.16,1) both; }
   @keyframes unveil { from { clip-path: inset(0 0 100%); translate: 0 22px; } to { clip-path: inset(-3%); translate: 0; } }
 }
+
+.portfolio-guide .entry-atlas { min-height: 42px; margin-top: .5em; color: #6527be; }
+.inference-section {
+  margin-top: clamp(78px, 10vw, 195px);
+  padding-block: max(110px, 8vw) clamp(72px, 7vw, 156px);
+  background: #100e19;
+  color: #f5f2ff;
+}
+.inference-content { max-width: 1570px; margin-inline: auto; }
+@media (max-width: 740px) {
+  .portfolio-guide { width: 100%; }
+  .portfolio-guide .entry-atlas { font-size: 13px; }
+  .portfolio-guide > p { width: 100%; }
+}

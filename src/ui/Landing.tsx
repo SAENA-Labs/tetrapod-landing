@@ -4,13 +4,14 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { products, ui, type Locale } from "./catalog";
 import { destinations, images, site } from "./content";
+import Inference from "../atlas/plates/Inference";
 import { Campus } from "../campus/Campus";
 import { Decode } from "./Decode";
 import { Expedition } from "./Expedition";
 import { Hero } from "./Hero";
 import { ServerDisplay } from "./ServerDisplay";
 import { Orbit } from "./Orbit";
-import { Overlay, Language, type Panel, type Show } from "./Overlay";
+import { Overlay, ProductLinks, Language, type Panel, type Show } from "./Overlay";
 import { PageEffects, Ribbon } from "./PageEffects";
 import { Wordmark } from "./Wordmark";
 
@@ -58,7 +59,10 @@ export function Landing() {
         <section className="gutter portfolio" id="products">
           <div className="portfolio-lead">
             <h2 className="title" data-rise="">{c.productTitle}</h2>
-            <p className="eyeline" data-rise="">{c.productIntro}</p>
+            <div className="portfolio-guide" data-rise="">
+              <p className="eyeline">{c.productIntro}</p>
+              <a className="entry-atlas eyeline" href="#inference">{c.inferenceLink} ↓</a>
+            </div>
           </div>
           <div className="product-grid grid">
             {products.map((product, i) => (
@@ -79,12 +83,16 @@ export function Landing() {
                 </span>
                 <span className="product-title block"><span aria-hidden="true">→ </span>{product.name}</span>
               </button>
-              <button className={product.asset === "gpu" ? "capsule dark mt-4" : "entry-atlas eyeline"}
-                onClick={() => show({ atlas: i })} aria-haspopup="dialog">
-                {product.asset === "gpu" ? c.chipTour : c.atlas} ↗
-              </button>
+              <ProductLinks lang={lang} index={i} show={show} />
               </article>
             ))}
+          </div>
+        </section>
+
+        <section id="inference" className="gutter inference-section" aria-labelledby="inference-title">
+          <h2 className="sr-only" id="inference-title">{c.inferenceTitle}</h2>
+          <div className="inference-content">
+            <Inference lang={lang} />
           </div>
         </section>
 

@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Bouncy } from "ldrs/react";
 import { Callouts } from "./Callouts";
 import { products, ui, type Locale, type Product } from "./catalog";
-import { site } from "./content";
+import { destinations, site } from "./content";
 import { OPEN_OFFSET } from "./motion";
 import { seekChapter, trackHeight, useFlight } from "./useFlight";
 
@@ -12,12 +12,13 @@ export function Expedition({ lang, paused, inspect, atlas }: Props) {
   const { stage, canvas, status, chapter, active, expanded, entered, pins } = useFlight(paused);
   const text = ui[lang];
   const page = site[lang];
+  const title = page.sections[destinations.indexOf("tour")];
   const product = products[chapter - 1];
   const toggle = () => seekChapter(chapter + (expanded ? 0 : OPEN_OFFSET));
   const toggleLabel = expanded ? text.assemble : text.layers;
 
   return (
-    <section id="tour" aria-label={page.sections[5]} style={{ height: trackHeight }}>
+    <section id="tour" aria-label={title} style={{ height: trackHeight }}>
       <div className="stage sticky top-0 isolate overflow-hidden" ref={stage} data-status={status}>
         <div className="door-copy absolute">
           {page.storyDetail.map((line) => <p key={line}>{line}</p>)}
@@ -54,7 +55,7 @@ export function Expedition({ lang, paused, inspect, atlas }: Props) {
                 ) : (
                   <>
                     <button className="bracket" onClick={toggle} aria-pressed={expanded}>{toggleLabel}</button>
-                    <button className="tour-atlas" onClick={() => atlas(chapter - 1)} aria-haspopup="dialog">{page.atlas} ↗</button>
+                    <button className="tour-atlas" onClick={() => atlas(chapter - 1)} aria-haspopup="dialog">{page.actions[chapter - 1]} ↗</button>
                   </>
                 )}
                 <button className="open-gallery flex items-center gap-2" onClick={() => inspect(product)} aria-haspopup="dialog">
@@ -85,7 +86,7 @@ export function Expedition({ lang, paused, inspect, atlas }: Props) {
               ))}
             </div>
           )}
-          <nav aria-label={page.sections[5]} className="tour-bar absolute flex items-center justify-between">
+          <nav aria-label={title} className="tour-bar absolute flex items-center justify-between">
             <div className="flex items-center">
               {products.map((part, i) => (
                 <button key={part.name} onClick={() => seekChapter(i + 1)} aria-label={part.name}

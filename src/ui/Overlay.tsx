@@ -5,7 +5,8 @@ import { Bouncy } from "ldrs/react";
 import { ServerDisplay } from "./ServerDisplay";
 import { Prompt, Brief } from "./Brief";
 import { products, ui, type Locale, type Product } from "./catalog";
-import { angles, destinations, images, site, srcFor } from "./content";
+import { angles, destinations, images, secondaryViews, site, srcFor } from "./content";
+import type { Section } from "../atlas/copy";
 import { seekChapter } from "./useFlight";
 
 const Atlas = dynamic(() => import("@/atlas/Atlas"), {
@@ -13,7 +14,7 @@ const Atlas = dynamic(() => import("@/atlas/Atlas"), {
   loading: () => <div className="grid h-dvh place-items-center"><Bouncy size={48} color="#EFE8FD" /></div>,
 });
 
-export type Panel = "menu" | "prompt" | Product | { brief: number } | { atlas: number };
+export type Panel = "menu" | "prompt" | Product | { brief: number } | { atlas: number; section?: Section };
 export type Show = Dispatch<SetStateAction<Panel | null>>;
 
 export function Language({ lang, toggle }: { lang: Locale; toggle: () => void }) {
@@ -74,7 +75,7 @@ export function Overlay({ panel, lang, show, toggle }: Props) {
       ) : panel === "prompt" ? <Prompt lang={lang} /> : "atlas" in panel ? (
         <>
           <h2 className="sr-only" id="panel-title">{products[panel.atlas].name} · {c.atlasTitle}</h2>
-          <Atlas lang={lang} index={panel.atlas} />
+          <Atlas lang={lang} index={panel.atlas} initial={panel.section} />
         </>
       ) : "brief" in panel ? <Brief lang={lang} start={panel.brief} /> : (
         <ProductProfile key={panel.name} product={panel} show={show} lang={lang} />
@@ -83,8 +84,23 @@ export function Overlay({ panel, lang, show, toggle }: Props) {
   );
 }
 
+export function ProductLinks({ index, lang, show }: { index: number; lang: Locale; show: Show }) {
+  const c = site[lang];
+  return (
+    <div className="product-links">
+      <button onClick={() => show({ atlas: index })} aria-haspopup="dialog">
+        {c.actions[index]} <span aria-hidden="true">↗</span>
+      </button>
+      <button onClick={() => show({ atlas: index, section: secondaryViews[index] })} aria-haspopup="dialog">
+        {c.secondary[index]} <span aria-hidden="true">↗</span>
+      </button>
+    </div>
+  );
+}
+
 function ProductProfile({ product, lang, show }: { product: Product; lang: Locale; show: Show }) {
   const [slide, setSlide] = useState(0);
+  const [part, setPart] = useState(0);
   const touch = useRef<number | null>(null);
   const c = site[lang];
   const text = ui[lang];
@@ -144,17 +160,14 @@ function ProductProfile({ product, lang, show }: { product: Product; lang: Local
         <p className="eyeline">0{index + 1} / {product[lang].field}</p>
         <h2 id="panel-title">{product.name}</h2>
         <p>{product[lang].body}</p>
-        {hasGallery && (
-          <button className="capsule dark mt-5" onClick={() => show({ atlas: index })}>
-            {c.chipTour}<span>↗</span>
-          </button>
-        )}
-        <p className="eyeline">{hasGallery ? c.chipExample : c.example}</p>
-        <p>{hasGallery ? c.chipMemory : c.steps[index]}</p>
+        <ProductLinks lang={lang} index={index} show={show} />
+        <div className="profile-parts" role="group" aria-label={c.profilePart}>
+          {product[lang].layers.map((layer, i) =>
+            <button key={layer} aria-pressed={i===part} onClick={() => setPart(i)}>{layer}</button>)}
+        </div>
+        <p className="profile-detail" aria-live="polite">{product[lang].details[part]}</p>
+        {hasGallery && <p className="profile-detail">{c.chipMemory}</p>}
         <div className="flex flex-wrap gap-3">
-          {!hasGallery && (
-            <button className="capsule dark" onClick={() => show({ atlas: index })}>{c.atlas}<span>↗</span></button>
-          )}
           <button className="capsule" onClick={() => {
             show(null);
             requestAnimationFrame(() => seekChapter(index + 1));
