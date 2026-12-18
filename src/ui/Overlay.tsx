@@ -2,23 +2,17 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Bouncy } from "ldrs/react";
-import { Ambience, type Sound } from "./Ambience";
 import { Prompt, Brief } from "./Brief";
 import { products, ui, type Locale, type Product } from "./catalog";
 import { angles, destinations, images, site, srcFor } from "./content";
 import { seekChapter } from "./useFlight";
-
-const Reel = dynamic(() => import("./Reel"), {
-  ssr: false,
-  loading: () => <Bouncy size={48} color="#EFE8FD" />,
-});
 
 const Atlas = dynamic(() => import("@/atlas/Atlas"), {
   ssr: false,
   loading: () => <div className="grid h-dvh place-items-center"><Bouncy size={48} color="#EFE8FD" /></div>,
 });
 
-export type Panel = "menu" | "prompt" | "reel" | Product | { brief: number } | { atlas: number };
+export type Panel = "menu" | "prompt" | Product | { brief: number } | { atlas: number };
 export type Show = Dispatch<SetStateAction<Panel | null>>;
 
 export function Language({ lang, toggle }: { lang: Locale; toggle: () => void }) {
@@ -30,9 +24,9 @@ export function Language({ lang, toggle }: { lang: Locale; toggle: () => void })
   );
 }
 
-type Props = { panel: Panel; lang: Locale; show: Show; toggle: () => void; sound: Sound };
+type Props = { panel: Panel; lang: Locale; show: Show; toggle: () => void };
 
-export function Overlay({ panel, lang, show, toggle, sound }: Props) {
+export function Overlay({ panel, lang, show, toggle }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const c = site[lang];
   const text = ui[lang];
@@ -72,17 +66,11 @@ export function Overlay({ panel, lang, show, toggle, sound }: Props) {
             </div>
           </section>
           <div className="menu-tools flex flex-wrap items-center justify-between gap-3">
-            <Ambience lang={lang} sound={sound} />
             <Language lang={lang} toggle={toggle} />
             <button className="capsule dark" onClick={() => show("prompt")}>{text.ai}<i /></button>
           </div>
         </nav>
-      ) : panel === "prompt" ? <Prompt lang={lang} /> : panel === "reel" ? (
-        <>
-          <h2 className="sr-only" id="panel-title">{c.reel}</h2>
-          <Reel lang={lang} />
-        </>
-      ) : "atlas" in panel ? (
+      ) : panel === "prompt" ? <Prompt lang={lang} /> : "atlas" in panel ? (
         <>
           <h2 className="sr-only" id="panel-title">{products[panel.atlas].name} · {c.atlasTitle}</h2>
           <Atlas lang={lang} index={panel.atlas} />

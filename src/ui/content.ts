@@ -7,12 +7,11 @@ export const site = {
     opening: "We design software and hardware for teams bringing AI into their everyday operations.",
     start: "Explore TETRAPOD",
     nav: "Menu",
-    sections: ["Overview", "Our approach", "Product film", "Products", "3D tour", "Plan a pilot"],
+    sections: ["Overview", "Our approach", "Products", "sLLM Mini Box", "3D tour", "Plan a pilot"],
     claim: ["From a record", "to a decision."],
     approach:
       "An invoice doesn’t match the purchase order. Someone needs to look up the transaction, compare it with the ledger and decide what to approve. At Saena Labs, we design AI around the people doing that work.",
     toProducts: "Meet the products",
-    reel: "Watch the film",
     productTitle: "Our products",
     productIntro: "Four areas of development, from the systems that hold your data to the hardware that runs a model.",
     all: "Explore in 3D",
@@ -53,12 +52,11 @@ export const site = {
     opening: "기업의 일상 업무에 AI를 연결하는 소프트웨어와 하드웨어를 설계합니다.",
     start: "TETRAPOD 둘러보기",
     nav: "메뉴",
-    sections: ["처음으로", "접근 방식", "제품 영상", "제품 소개", "3D 투어", "파일럿 기획"],
+    sections: ["처음으로", "접근 방식", "제품 소개", "sLLM Mini Box", "3D 투어", "파일럿 기획"],
     claim: ["기록에서", "결정까지."],
     approach:
       "청구서와 발주서의 금액이 다릅니다. 누군가는 거래 내역을 찾아 원장과 대조하고, 무엇을 승인할지 판단해야 합니다. 새나랩스는 그 일을 맡은 사람을 중심에 두고 AI를 설계합니다.",
     toProducts: "제품 알아보기",
-    reel: "영상 보기",
     productTitle: "제품 소개",
     productIntro: "업무 데이터를 담는 시스템부터 모델을 실행하는 장비까지, 네 가지 개발 영역을 소개합니다.",
     all: "3D로 둘러보기",
@@ -94,7 +92,7 @@ export const site = {
     detail: "제품 보기",
   },
 };
-export const destinations = ["home", "approach", "film", "products", "tour", "pilot"];
+export const destinations = ["home", "approach", "products", "server", "tour", "pilot"];
 export const images = ["erp", "ax", "server-studio", "gpu-studio"];
 export const angles = [
   { name: "studio", en: "Studio", ko: "전체" },

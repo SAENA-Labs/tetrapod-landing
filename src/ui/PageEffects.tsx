@@ -18,11 +18,6 @@ export function PageEffects() {
         reveal.unobserve(entry.target);
       }
     }, { rootMargin: "0px 0px -3% 0px" });
-    const preview = new IntersectionObserver(([entry]) => {
-      entry.target.toggleAttribute("data-running", entry.isIntersecting);
-    });
-    const film = document.getElementById("film")!;
-    preview.observe(film);
     document.querySelectorAll("[data-rise]").forEach((node) => reveal.observe(node));
     page.setAttribute("data-motion", "");
 
@@ -63,7 +58,6 @@ export function PageEffects() {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       reveal.disconnect();
-      preview.disconnect();
       resize.disconnect();
       page.removeAttribute("data-motion");
       window.removeEventListener("scroll", scroll);

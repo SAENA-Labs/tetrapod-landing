@@ -12,7 +12,7 @@ import { curve, position } from "../src/ui/motion";
 import { DURATION, FPS, score } from "./score";
 import "./film.css";
 
-type Props = { language: Locale; preview?: boolean };
+type Props = { language: Locale };
 
 export function FilmRoot() {
   return (
@@ -43,7 +43,7 @@ function useType(language: Locale) {
   }, [language, delayRender, continueRender, cancelRender]);
 }
 
-export function Film({ language, preview = false }: Props) {
+function Film({ language }: Props) {
   const lang = language === "ko" ? "ko" : "en";
   useType(lang);
   const frame = useCurrentFrame();
@@ -58,11 +58,11 @@ export function Film({ language, preview = false }: Props) {
   const markers = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    const scene = createWorld(canvas.current!, !preview);
-    scene.resize(width, height, preview ? (window.innerWidth < 780 ? 0.46 : 0.75) : 1);
+    const scene = createWorld(canvas.current!, true);
+    scene.resize(width, height, 1);
     world.current = scene;
     return () => { world.current = null; scene.dispose(); };
-  }, [width, height, preview]);
+  }, [width, height]);
 
   useLayoutEffect(() => {
     const anchors = world.current!.render({ time, progress, intro });

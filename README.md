@@ -1,6 +1,6 @@
 # TETRAPOD
 
-An English-first landing page for the enterprise AI work at SAENA LABS INC. A kinetic Three.js opening leads to the product film, four product profiles, an interactive 3D tour and a pilot brief. Choose **EN / KO** in the menu or footer to change the interface, descriptions, diagrams and film language.
+An English-first landing page for the enterprise AI work at SAENA LABS INC. A kinetic Three.js opening leads to four product profiles, an interactive 3D tour and a pilot brief. Choose **EN / KO** in the header, menu or footer to change the interface, descriptions and diagrams.
 
 ## Run locally
 
@@ -15,8 +15,7 @@ Open [localhost:3000](http://localhost:3000). The landing page requires no accou
 
 ## Explore
 
-- **Menu** links to the main sections. The page uses normal browser scrolling, including touch gestures. The TETRAPOD wordmark returns to the top. Sound is opt-in.
-- **Watch film** opens the 48-second Remotion composition with playback, seeking and fullscreen controls.
+- **Menu** links to the main sections. The page uses normal browser scrolling, including touch gestures. The TETRAPOD wordmark returns to the top.
 - **Our products** opens a profile when you select an image. The server and card galleries support thumbnails, horizontal swipes and the arrow keys.
 - **Explore the system** opens detailed views from the menu, product grid or profiles. In the 3D tour, the four arm markers on the sculpture link to the same views. The named links below the sculpture are an alternative on small screens.
 - **3D tour** starts with an inset viewport that opens into the mountain scene. Scroll through the four products or jump to a numbered stop. Select an object or its layer button to separate and reassemble the parts. Continue scrolling or use the skip link to reach the pilot planner.
@@ -52,7 +51,7 @@ The English output is `out/tetrapod.mp4`. To preserve it and export a separate K
 npx remotion render remotion/index.ts Tetrapod out/tetrapod-ko.mp4 --gl=angle --concurrency=1 --props='{"language":"ko"}'
 ```
 
-Remotion may download a compatible headless browser on first use. The 3D film requires WebGL 2. The embedded player uses a smaller drawing buffer to lower GPU load during playback. The export uses the full composition resolution.
+Remotion may download a compatible headless browser on first use. The 3D film requires WebGL 2.
 
 ## Project map
 

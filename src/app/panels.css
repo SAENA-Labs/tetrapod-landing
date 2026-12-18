@@ -9,11 +9,9 @@ html:has(.overlay[open]) { overflow: hidden; }
   animation: overlay-arrive .32s ease both;
 }
 .overlay::backdrop { background: #0908129c; backdrop-filter: blur(18px); }
-.overlay[data-kind="reel"] { background: #08070f; overflow: hidden; }
-.player-error { color: white; margin: auto; max-width: 60ch; line-height: 1.4; text-align: center; }
 .overlay[data-kind="atlas"] { display: block; background: #090813; }
 .dismiss { position: fixed; top: var(--roof); right: var(--edge); z-index: 21; }
-.overlay[data-kind="atlas"] .dismiss, .overlay[data-kind="reel"] .dismiss {
+.overlay[data-kind="atlas"] .dismiss {
   top: max(18px,env(safe-area-inset-top)); right: 18px;
   min-height: 44px; max-width: 120px; padding-inline: 20px;
 }

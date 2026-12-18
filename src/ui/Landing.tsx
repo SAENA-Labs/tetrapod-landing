@@ -2,23 +2,19 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Ambience, useAmbience } from "./Ambience";
 import { products, ui, type Locale } from "./catalog";
 import { destinations, images, site } from "./content";
 import { Decode } from "./Decode";
 import { Expedition } from "./Expedition";
-import { Hero, Registration } from "./Hero";
+import { Hero } from "./Hero";
 import { Orbit } from "./Orbit";
 import { Overlay, Language, type Panel, type Show } from "./Overlay";
 import { PageEffects, Ribbon } from "./PageEffects";
 import { Wordmark } from "./Wordmark";
 
-const cuts = ["server-detail", "gpu-installed", "ax", "server-installed", "erp", "gpu-detail"];
-
 export function Landing() {
   const [lang, setLang] = useState<Locale>("en");
   const [panel, show] = useState<Panel | null>(null);
-  const sound = useAmbience(panel === "reel");
   const text = ui[lang];
   const c = site[lang];
   const toggle = () => setLang(lang === "en" ? "ko" : "en");
@@ -31,7 +27,7 @@ export function Landing() {
         <Wordmark />
       </a>
       <nav className="toolbar fixed flex items-center" aria-label={c.nav}>
-        <Ambience sound={sound} lang={lang} />
+        <Language lang={lang} toggle={toggle} />
         <button className="capsule dark ask" onClick={() => show("prompt")} aria-haspopup="dialog">
           {text.ai}<i />
         </button>
@@ -57,24 +53,6 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="film gutter" id="film" aria-label={c.reel}>
-          <Marquee label={c.reel} />
-          <button className="play relative block w-full overflow-hidden" aria-label={c.reel}
-            onClick={() => show("reel")} aria-haspopup="dialog">
-            {cuts.map((name, i) => (
-              <Image key={name} fill unoptimized alt="" src={"/photography/" + name + ".webp"}
-                className="cut object-cover" style={{ animationDelay: i * 1.55 + "s" }} />
-            ))}
-            <span className="play-title absolute inset-0 flex items-center justify-center" aria-hidden="true">
-              <span>{lang === "en" ? "Watch" : "영상"}</span>
-              <span className="play-icon grid place-items-center"><i /></span>
-              <span>{lang === "en" ? "Film" : "보기"}</span>
-            </span>
-          </button>
-          <Registration />
-          <Marquee label={c.reel} />
-        </section>
-
         <section className="gutter portfolio" id="products">
           <div className="portfolio-lead">
             <h2 className="title" data-rise="">{c.productTitle}</h2>
@@ -82,7 +60,7 @@ export function Landing() {
           </div>
           <div className="product-grid grid">
             {products.map((product, i) => (
-              <article key={product.name} data-rise="">
+              <article key={product.name} data-rise="" id={product.asset === "server" ? "server" : undefined}>
               <button className="entry text-left"
                 onClick={() => show(product)} aria-haspopup="dialog">
                 <span className="cover relative block overflow-hidden">
@@ -119,18 +97,8 @@ export function Landing() {
         <Orbit lang={lang} open={() => show({ brief: 0 })} />
         <Footer lang={lang} show={show} toggle={toggle} />
       </main>
-      {panel && <Overlay lang={lang} show={show} sound={sound} panel={panel} toggle={toggle} />}
+      {panel && <Overlay lang={lang} show={show} panel={panel} toggle={toggle} />}
     </>
-  );
-}
-
-function Marquee({ label }: { label: string }) {
-  return (
-    <div className="marquee overflow-hidden" aria-hidden="true">
-      <span className="eyeline flex">
-        {Array.from({ length: 10 }, (_, i) => <span key={i}>▶ ▶ ▶ &nbsp; {label}</span>)}
-      </span>
-    </div>
   );
 }
 
@@ -148,7 +116,6 @@ function Footer({ lang, toggle, show }: { lang: Locale; toggle: () => void; show
         </div>
         <div className="links flex flex-col items-start">
           <button onClick={() => show("prompt")}>{ui[lang].ai} ↗</button>
-          <button onClick={() => show("reel")}>{c.reel} ↗</button>
           <Language lang={lang} toggle={toggle} />
         </div>
         <a className="capsule back" href="#home">{c.back}<span>↑</span></a>
