@@ -1,0 +1,107 @@
+{
+  "type": "architecture",
+  "lang": "ko",
+  "title": "고정 가중치 연산",
+  "subtitle": "계수를 회로에 반영하는 추론 가속 연구의 연산 흐름입니다.",
+  "caption": "KV 캐시는 실행 중 바뀝니다. 선택적 어댑터 가중치는 고정된 기본 가중치와 별도로 관리합니다.",
+  "eyebrow": "TETRAPOD   /   GPU AC",
+  "motion": "trace",
+  "skin": "dark",
+  "size": "auto",
+  "fonts": "system",
+  "legend": false,
+  "watermark": true,
+  "dir": "TB",
+  "nodes": [
+    {
+      "id": "cache",
+      "row": 0,
+      "col": 0,
+      "label": "KV 캐시",
+      "sub": "실행 상태",
+      "kind": "store"
+    },
+    {
+      "id": "input",
+      "row": 0,
+      "col": 1,
+      "label": "입력값",
+      "sub": "활성값",
+      "kind": "input"
+    },
+    {
+      "id": "fixed",
+      "row": 1,
+      "col": 0,
+      "label": "고정 회로",
+      "sub": "기본 계수",
+      "focal": true
+    },
+    {
+      "id": "term",
+      "row": 1,
+      "col": 1,
+      "label": "가중 연산",
+      "sub": "입력 × 가중치"
+    },
+    {
+      "id": "sum",
+      "row": 2,
+      "col": 1,
+      "label": "누산",
+      "sub": "항의 합"
+    },
+    {
+      "id": "adapter",
+      "row": 2,
+      "col": 0,
+      "label": "어댑터",
+      "sub": "가변 가중치",
+      "kind": "optional"
+    },
+    {
+      "id": "out",
+      "row": 3,
+      "col": 1,
+      "label": "출력값",
+      "sub": "다음 연산",
+      "kind": "external"
+    }
+  ],
+  "edges": [
+    [
+      "cache",
+      "input",
+      "문맥"
+    ],
+    [
+      "input",
+      "term",
+      "",
+      "primary"
+    ],
+    [
+      "fixed",
+      "term",
+      "계수"
+    ],
+    [
+      "term",
+      "sum",
+      "",
+      "primary"
+    ],
+    [
+      "adapter",
+      "sum",
+      "선택",
+      "async"
+    ],
+    [
+      "sum",
+      "out",
+      "",
+      "primary"
+    ]
+  ]
+}

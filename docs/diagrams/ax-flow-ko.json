@@ -1,0 +1,114 @@
+{
+  "type": "flowchart",
+  "lang": "ko",
+  "title": "AI 초안 검토",
+  "subtitle": "업무 요청부터 결정 기록까지 연결하는 업무 흐름 설계안입니다.",
+  "caption": "담당자는 요청을 보류할 수 있습니다. 승인과 보류 모두 근거 자료를 함께 남깁니다.",
+  "eyebrow": "TETRAPOD   /   AX Software",
+  "motion": "trace",
+  "skin": "dark",
+  "size": "auto",
+  "fonts": "system",
+  "legend": false,
+  "watermark": true,
+  "nodes": [
+    {
+      "id": "request",
+      "row": 0,
+      "col": 0,
+      "label": "요청 범위",
+      "sub": "요청자 · 권한",
+      "icon": "person"
+    },
+    {
+      "id": "sources",
+      "row": 1,
+      "col": 0,
+      "label": "근거 조회",
+      "sub": "출처 · 버전",
+      "kind": "store"
+    },
+    {
+      "id": "compare",
+      "row": 2,
+      "col": 0,
+      "label": "자료 대조",
+      "sub": "불일치 · 누락"
+    },
+    {
+      "id": "draft",
+      "row": 3,
+      "col": 0,
+      "label": "초안 작성",
+      "sub": "근거 연결",
+      "icon": "document"
+    },
+    {
+      "id": "decision",
+      "row": 4,
+      "col": 0,
+      "label": "승인할까?",
+      "shape": "decision",
+      "focal": true
+    },
+    {
+      "id": "hold",
+      "row": 4,
+      "col": 1,
+      "label": "보류",
+      "sub": "사유 명시",
+      "kind": "optional"
+    },
+    {
+      "id": "log",
+      "row": 5,
+      "col": 0,
+      "label": "감사 기록",
+      "sub": "검토자 · 결과",
+      "kind": "store"
+    }
+  ],
+  "edges": [
+    [
+      "request",
+      "sources",
+      "",
+      "primary"
+    ],
+    [
+      "sources",
+      "compare",
+      "",
+      "primary"
+    ],
+    [
+      "compare",
+      "draft",
+      "",
+      "primary"
+    ],
+    [
+      "draft",
+      "decision",
+      "검토",
+      "primary"
+    ],
+    [
+      "decision",
+      "log",
+      "예",
+      "primary"
+    ],
+    [
+      "decision",
+      "hold",
+      "아니요"
+    ],
+    [
+      "hold",
+      "log",
+      "사유",
+      "return"
+    ]
+  ]
+}

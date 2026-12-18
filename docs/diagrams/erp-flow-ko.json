@@ -1,0 +1,118 @@
+{
+  "type": "flowchart",
+  "lang": "ko",
+  "title": "ERP 기록 대조",
+  "subtitle": "거래 검토를 위한 읽기 전용 조회 흐름입니다.",
+  "caption": "예외는 담당자가 검토합니다. 커넥터가 원장을 자동으로 변경하지 않습니다.",
+  "eyebrow": "TETRAPOD   /   ERP Connector",
+  "motion": "trace",
+  "skin": "dark",
+  "size": "auto",
+  "fonts": "system",
+  "legend": false,
+  "watermark": true,
+  "nodes": [
+    {
+      "id": "scope",
+      "row": 0,
+      "col": 1,
+      "label": "조회 범위",
+      "sub": "법인 · 사업장",
+      "icon": "lock"
+    },
+    {
+      "id": "source",
+      "row": 1,
+      "col": 1,
+      "label": "기록 조회",
+      "sub": "허용된 출처",
+      "kind": "store"
+    },
+    {
+      "id": "complete",
+      "row": 2,
+      "col": 1,
+      "label": "이상 없음?",
+      "shape": "decision"
+    },
+    {
+      "id": "exceptions",
+      "row": 2,
+      "col": 0,
+      "label": "예외 표시",
+      "sub": "누락 · 중복",
+      "kind": "muted"
+    },
+    {
+      "id": "match",
+      "row": 3,
+      "col": 1,
+      "label": "원장 일치?",
+      "shape": "decision",
+      "focal": true
+    },
+    {
+      "id": "hold",
+      "row": 3,
+      "col": 0,
+      "label": "보류",
+      "sub": "사유 확인",
+      "kind": "optional"
+    },
+    {
+      "id": "review",
+      "row": 4,
+      "col": 1,
+      "label": "담당자 검토",
+      "sub": "기록 · 원장",
+      "shape": "terminal",
+      "icon": "person"
+    }
+  ],
+  "edges": [
+    [
+      "scope",
+      "source",
+      "",
+      "primary"
+    ],
+    [
+      "source",
+      "complete",
+      "",
+      "primary"
+    ],
+    [
+      "complete",
+      "match",
+      "예",
+      "primary"
+    ],
+    [
+      "complete",
+      "exceptions",
+      "아니요"
+    ],
+    [
+      "exceptions",
+      "hold"
+    ],
+    [
+      "match",
+      "review",
+      "예",
+      "primary"
+    ],
+    [
+      "match",
+      "hold",
+      "아니요"
+    ],
+    [
+      "hold",
+      "review",
+      "검토 요청",
+      "return"
+    ]
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "type": "architecture",
+  "lang": "en",
+  "title": "Run a model on site",
+  "subtitle": "Candidate data path for a multi-GPU server in the company’s server room.",
+  "caption": "GPU capacity, memory, power and cooling need to be sized for the intended workload.",
+  "eyebrow": "TETRAPOD   /   sLLM Mini Box",
+  "motion": "trace",
+  "skin": "dark",
+  "size": "auto",
+  "fonts": "system",
+  "legend": false,
+  "watermark": true,
+  "dir": "TB",
+  "nodes": [
+    {
+      "id": "network",
+      "row": 0,
+      "col": 1,
+      "label": "Local request",
+      "sub": "AX · ERP",
+      "icon": "server",
+      "kind": "input"
+    },
+    {
+      "id": "cpu",
+      "row": 1,
+      "col": 1,
+      "label": "CPU",
+      "sub": "Schedule work"
+    },
+    {
+      "id": "nvme",
+      "row": 2,
+      "col": 0,
+      "label": "NVMe storage",
+      "sub": "Model files",
+      "kind": "store"
+    },
+    {
+      "id": "ram",
+      "row": 2,
+      "col": 1,
+      "label": "System RAM",
+      "sub": "Stage inputs"
+    },
+    {
+      "id": "gpu",
+      "row": 3,
+      "col": 1,
+      "label": "GPU array",
+      "sub": "Model inference",
+      "focal": true,
+      "icon": "gear"
+    },
+    {
+      "id": "watch",
+      "row": 3,
+      "col": 0,
+      "label": "Site checks",
+      "sub": "Power · cooling",
+      "kind": "optional"
+    },
+    {
+      "id": "response",
+      "row": 4,
+      "col": 1,
+      "label": "Local response",
+      "sub": "Return to task",
+      "kind": "external"
+    }
+  ],
+  "edges": [
+    [
+      "network",
+      "cpu",
+      "",
+      "primary"
+    ],
+    [
+      "cpu",
+      "ram",
+      "",
+      "primary"
+    ],
+    [
+      "nvme",
+      "ram",
+      "Load"
+    ],
+    [
+      "ram",
+      "gpu",
+      "Transfer",
+      "primary"
+    ],
+    [
+      "gpu",
+      "watch",
+      "Monitor",
+      "async"
+    ],
+    [
+      "gpu",
+      "response",
+      "Result",
+      "primary"
+    ]
+  ]
+}

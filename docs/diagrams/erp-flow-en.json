@@ -1,0 +1,118 @@
+{
+  "type": "flowchart",
+  "lang": "en",
+  "title": "Check an ERP record",
+  "subtitle": "Proposed read-only path for a transaction review.",
+  "caption": "A person reviews exceptions. The connector does not post changes to the ledger.",
+  "eyebrow": "TETRAPOD   /   ERP Connector",
+  "motion": "trace",
+  "skin": "dark",
+  "size": "auto",
+  "fonts": "system",
+  "legend": false,
+  "watermark": true,
+  "nodes": [
+    {
+      "id": "scope",
+      "row": 0,
+      "col": 1,
+      "label": "Set scope",
+      "sub": "Business · site",
+      "icon": "lock"
+    },
+    {
+      "id": "source",
+      "row": 1,
+      "col": 1,
+      "label": "Read records",
+      "sub": "Permitted source",
+      "kind": "store"
+    },
+    {
+      "id": "complete",
+      "row": 2,
+      "col": 1,
+      "label": "Clean set?",
+      "shape": "decision"
+    },
+    {
+      "id": "exceptions",
+      "row": 2,
+      "col": 0,
+      "label": "Flag exceptions",
+      "sub": "Missing · duplicate",
+      "kind": "muted"
+    },
+    {
+      "id": "match",
+      "row": 3,
+      "col": 1,
+      "label": "Ledger match?",
+      "shape": "decision",
+      "focal": true
+    },
+    {
+      "id": "hold",
+      "row": 3,
+      "col": 0,
+      "label": "Hold",
+      "sub": "Investigate cause",
+      "kind": "optional"
+    },
+    {
+      "id": "review",
+      "row": 4,
+      "col": 1,
+      "label": "Human review",
+      "sub": "Record · ledger",
+      "shape": "terminal",
+      "icon": "person"
+    }
+  ],
+  "edges": [
+    [
+      "scope",
+      "source",
+      "",
+      "primary"
+    ],
+    [
+      "source",
+      "complete",
+      "",
+      "primary"
+    ],
+    [
+      "complete",
+      "match",
+      "Yes",
+      "primary"
+    ],
+    [
+      "complete",
+      "exceptions",
+      "No"
+    ],
+    [
+      "exceptions",
+      "hold"
+    ],
+    [
+      "match",
+      "review",
+      "Yes",
+      "primary"
+    ],
+    [
+      "match",
+      "hold",
+      "No"
+    ],
+    [
+      "hold",
+      "review",
+      "Escalate",
+      "return"
+    ]
+  ]
+}

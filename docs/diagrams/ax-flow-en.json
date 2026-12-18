@@ -1,0 +1,114 @@
+{
+  "type": "flowchart",
+  "lang": "en",
+  "title": "Review an AI draft",
+  "subtitle": "A proposed route from a scoped task to a recorded decision.",
+  "caption": "The reviewer can hold the request. Both decisions retain their source references.",
+  "eyebrow": "TETRAPOD   /   AX Software",
+  "motion": "trace",
+  "skin": "dark",
+  "size": "auto",
+  "fonts": "system",
+  "legend": false,
+  "watermark": true,
+  "nodes": [
+    {
+      "id": "request",
+      "row": 0,
+      "col": 0,
+      "label": "Scope task",
+      "sub": "Requester · limits",
+      "icon": "person"
+    },
+    {
+      "id": "sources",
+      "row": 1,
+      "col": 0,
+      "label": "Find evidence",
+      "sub": "Source · version",
+      "kind": "store"
+    },
+    {
+      "id": "compare",
+      "row": 2,
+      "col": 0,
+      "label": "Compare",
+      "sub": "Conflicts · gaps"
+    },
+    {
+      "id": "draft",
+      "row": 3,
+      "col": 0,
+      "label": "Create draft",
+      "sub": "Cite evidence",
+      "icon": "document"
+    },
+    {
+      "id": "decision",
+      "row": 4,
+      "col": 0,
+      "label": "Approve?",
+      "shape": "decision",
+      "focal": true
+    },
+    {
+      "id": "hold",
+      "row": 4,
+      "col": 1,
+      "label": "Hold",
+      "sub": "Record reason",
+      "kind": "optional"
+    },
+    {
+      "id": "log",
+      "row": 5,
+      "col": 0,
+      "label": "Audit trail",
+      "sub": "Reviewer · result",
+      "kind": "store"
+    }
+  ],
+  "edges": [
+    [
+      "request",
+      "sources",
+      "",
+      "primary"
+    ],
+    [
+      "sources",
+      "compare",
+      "",
+      "primary"
+    ],
+    [
+      "compare",
+      "draft",
+      "",
+      "primary"
+    ],
+    [
+      "draft",
+      "decision",
+      "Review",
+      "primary"
+    ],
+    [
+      "decision",
+      "log",
+      "Yes",
+      "primary"
+    ],
+    [
+      "decision",
+      "hold",
+      "No"
+    ],
+    [
+      "hold",
+      "log",
+      "Reason",
+      "return"
+    ]
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "type": "architecture",
+  "lang": "en",
+  "title": "Follow a fixed weight",
+  "subtitle": "A research path for inference with coefficients encoded in logic.",
+  "caption": "KV cache changes at runtime. Optional adapter weights stay separate from the fixed base weights.",
+  "eyebrow": "TETRAPOD   /   GPU AC",
+  "motion": "trace",
+  "skin": "dark",
+  "size": "auto",
+  "fonts": "system",
+  "legend": false,
+  "watermark": true,
+  "dir": "TB",
+  "nodes": [
+    {
+      "id": "cache",
+      "row": 0,
+      "col": 0,
+      "label": "KV cache",
+      "sub": "Runtime state",
+      "kind": "store"
+    },
+    {
+      "id": "input",
+      "row": 0,
+      "col": 1,
+      "label": "Input",
+      "sub": "Activation",
+      "kind": "input"
+    },
+    {
+      "id": "fixed",
+      "row": 1,
+      "col": 0,
+      "label": "Fixed logic",
+      "sub": "Base coefficient",
+      "focal": true
+    },
+    {
+      "id": "term",
+      "row": 1,
+      "col": 1,
+      "label": "Weighted term",
+      "sub": "Input × weight"
+    },
+    {
+      "id": "sum",
+      "row": 2,
+      "col": 1,
+      "label": "Accumulate",
+      "sub": "Sum the terms"
+    },
+    {
+      "id": "adapter",
+      "row": 2,
+      "col": 0,
+      "label": "Adapter",
+      "sub": "Variable weights",
+      "kind": "optional"
+    },
+    {
+      "id": "out",
+      "row": 3,
+      "col": 1,
+      "label": "Output",
+      "sub": "Next stage",
+      "kind": "external"
+    }
+  ],
+  "edges": [
+    [
+      "cache",
+      "input",
+      "Context"
+    ],
+    [
+      "input",
+      "term",
+      "",
+      "primary"
+    ],
+    [
+      "fixed",
+      "term",
+      "Weight"
+    ],
+    [
+      "term",
+      "sum",
+      "",
+      "primary"
+    ],
+    [
+      "adapter",
+      "sum",
+      "Optional",
+      "async"
+    ],
+    [
+      "sum",
+      "out",
+      "",
+      "primary"
+    ]
+  ]
+}
