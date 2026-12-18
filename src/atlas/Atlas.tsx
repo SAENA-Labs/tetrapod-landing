@@ -22,6 +22,60 @@ const views: Section[][] = [
 ];
 type Navigate = (next: Section, focus?: boolean) => void;
 
+const serverAngles = [
+  {
+    image:"detail", en:"Open chassis", ko:"서버 내부",
+    alt:{ en:"The open Mini Box with four gold GPU modules beside the CPU cooler", ko:"상판을 열어 금색 GPU 네 장과 CPU 냉각기가 보이는 미니박스" },
+  },
+  {
+    image:"cooling", en:"CPU cooling", ko:"CPU 냉각기",
+    alt:{ en:"Two fans on the CPU cooler, copper heat pipes and the adjacent memory banks", ko:"CPU 냉각기의 양쪽 팬과 구리 히트파이프, 주변 메모리 뱅크" },
+  },
+  {
+    image:"card", en:"GPU module", ko:"GPU 모듈",
+    alt:{ en:"One GPU lifted to show the ribbed gold heatsink and bracket", ko:"금색 방열판의 결을 볼 수 있도록 한 장만 들어 올린 GPU와 브래킷" },
+  },
+  {
+    image:"memory", en:"DDR5 memory", ko:"DDR5 메모리",
+    alt:{ en:"A raised DDR5 module with its memory chips and gold edge contacts exposed", ko:"메모리 칩과 금색 접점이 보이도록 들어 올린 DDR5 모듈" },
+  },
+  {
+    image:"io", en:"Rear I/O", ko:"후면 입출력 단자",
+    alt:{ en:"Rear motherboard connectors and GPU brackets", ko:"메인보드 후면 단자와 GPU 브래킷" },
+  },
+  {
+    image:"installed", en:"In the rack", ko:"랙 장착 예시",
+    alt:{ en:"An sLLM Mini Box mounted in a server rack", ko:"서버 랙에 장착한 sLLM Mini Box" },
+  },
+];
+
+function ServerAngles({ lang }: { lang:Lang }) {
+  const [angle,setAngle] = useState(0);
+  const gallery = useId();
+  const item = serverAngles[angle];
+  const ko = lang==="ko";
+  const url = "/photography/server-"+item.image+".webp";
+  return (
+    <figure className={s.serverAngles}>
+      <div className={s.image} id={gallery}>
+        <Image fill unoptimized src={url} alt={item.alt[lang]} sizes="(max-width:900px) 94vw, 44vw" />
+      </div>
+      <div className={s.angleStrip} role="group" aria-label={ko ? "미니박스 부품별 이미지":"Mini Box component views"}>
+        {serverAngles.map((view,i)=>
+          <button key={view.image} type="button" aria-controls={gallery} aria-pressed={angle===i}
+            onClick={()=>setAngle(i)} aria-label={view[lang]} title={view[lang]}>
+            <Image width={120} height={80} unoptimized alt="" src={"/photography/server-"+view.image+".webp"}/>
+          </button>)}
+      </div>
+      <figcaption className={s.code}>
+        <span aria-live="polite" aria-atomic="true">0{angle+1} / 0{serverAngles.length} &nbsp; {item[lang]}</span>
+        <a href={url} target="_blank" rel="noopener noreferrer">{ko ? "크게 보기":"Full size"} ↗</a>
+      </figcaption>
+    </figure>
+  );
+}
+
+
 function Hardware({ lang, index, go }: Props & { go: Navigate }) {
   const ko = lang === "ko";
   const server = index === 2;
@@ -67,17 +121,15 @@ function Hardware({ lang, index, go }: Props & { go: Navigate }) {
           </dl>}
           <p className={s.body}>{text.note}</p>
         </div>
-        <figure>
-          <div className={s.image}>
-            <Image fill unoptimized src={server ? "/photography/server-installed.webp" : "/photography/gpu-studio.webp"}
-              sizes="(max-width:800px) 94vw, 44vw" alt={server
-                ? ko ? "사내 서버실의 랙에 장착한 sLLM Mini Box" : "The sLLM Mini Box mounted in a server rack"
-                : ko ? "가로로 나란히 놓인 방열핀과 PCIe 접점이 보이는 GPU AC" : "GPU AC with parallel cooling fins and PCIe contacts"} />
-          </div>
-          <figcaption className={s.code}>{server
-            ? ko ? "sLLM Mini Box  /  랙 장착 예시" : "sLLM Mini Box  /  Rack installation"
-            : ko ? "GPU AC  /  방열판과 PCIe 접점" : "GPU AC  /  Heatsink and PCIe contacts"}</figcaption>
-        </figure>
+        {server ? <ServerAngles lang={lang}/> : (
+          <figure>
+            <div className={s.image}>
+              <Image fill unoptimized src="/photography/gpu-studio.webp" sizes="(max-width:800px) 94vw, 44vw"
+                alt={ko ? "가로로 나란히 놓인 방열핀과 PCIe 접점이 보이는 GPU AC" : "GPU AC with parallel cooling fins and PCIe contacts"} />
+            </div>
+            <figcaption className={s.code}>{ko ? "GPU AC  /  방열판과 PCIe 접점" : "GPU AC  /  Heatsink and PCIe contacts"}</figcaption>
+          </figure>
+        )}
       </div>
     </>
   );

@@ -74,7 +74,7 @@ export function Landing() {
                     src={"/photography/" + images[i] + ".webp"} />
                   {product.asset && (
                     <Image fill unoptimized alt="" className="alternate object-cover"
-                      src={product.asset === "gpu" ? "/photography/gpu-exploded.webp" : "/photography/server-installed.webp"} />
+                      src={product.asset === "gpu" ? "/photography/gpu-exploded.webp" : "/photography/server-detail.webp"} />
                   )}
                   <span className="cover-focus grid place-items-center" aria-hidden="true">↗</span>
                 </span>
