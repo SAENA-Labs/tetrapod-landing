@@ -7,6 +7,7 @@ import { destinations, images, site } from "./content";
 import { Decode } from "./Decode";
 import { Expedition } from "./Expedition";
 import { Hero } from "./Hero";
+import { ServerDisplay } from "./ServerDisplay";
 import { Orbit } from "./Orbit";
 import { Overlay, Language, type Panel, type Show } from "./Overlay";
 import { PageEffects, Ribbon } from "./PageEffects";
@@ -60,7 +61,7 @@ export function Landing() {
           </div>
           <div className="product-grid grid">
             {products.map((product, i) => (
-              <article key={product.name} data-rise="" id={product.asset === "server" ? "server" : undefined}>
+              <article key={product.name} data-rise="">
               <button className="entry text-left"
                 onClick={() => show(product)} aria-haspopup="dialog">
                 <span className="cover relative block overflow-hidden">
@@ -83,7 +84,19 @@ export function Landing() {
               </article>
             ))}
           </div>
-          <a href="#tour" className="capsule"><i />{c.all}</a>
+        </section>
+
+        <section id="server" className="gutter viewer-section" aria-labelledby="server-title">
+          <div className="viewer-lead">
+            <div>
+              <p className="eyeline" lang="en">sLLM Mini Box</p>
+              <h2 id="server-title" data-rise="">{c.serverIntro}</h2>
+            </div>
+            <button className="capsule" onClick={() => show({ atlas: 2 })} aria-haspopup="dialog">
+              {c.serverOpen}<span>↗</span>
+            </button>
+          </div>
+          <ServerDisplay lang={lang} paused={panel !== null} />
         </section>
 
         <section className="prelude relative gutter">

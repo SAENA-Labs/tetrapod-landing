@@ -52,7 +52,7 @@ export function Expedition({ lang, paused, inspect, atlas }: Props) {
                   {product.asset && (
                     <Image unoptimized width={56} height={37} src={"/photography/" + product.asset + "-studio.webp"} alt="" />
                   )}
-                  {product.asset ? text.gallery : page.detail} ↗
+                  {product.asset === "server" ? page.serverViews : product.asset ? text.gallery : page.detail} ↗
                 </button>
               </div>
             </section>

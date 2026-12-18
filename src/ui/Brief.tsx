@@ -65,8 +65,8 @@ export function Brief({ lang, start }: { lang: Locale; start: number }) {
   const value = [
     c.briefTitle,
     c.choose + " — " + products[index].name,
-    c.goal + "\n" + (goal.trim() || c.steps[index]),
-    ...(goal.trim() ? [c.briefAsk + "\n" + c.steps[index]] : []),
+    ...(goal.trim() ? [c.goal + "\n" + goal.trim()] : []),
+    c.briefAsk + "\n" + c.steps[index],
     products[index][lang].body,
     c.briefPlan,
   ].join("\n\n");

@@ -16,7 +16,8 @@ Open [localhost:3000](http://localhost:3000). The landing page requires no accou
 ## Explore
 
 - **Menu** links to the main sections. The page uses normal browser scrolling, including touch gestures. The TETRAPOD wordmark returns to the top.
-- **Our products** opens a profile when you select an image. The server and card galleries support thumbnails, horizontal swipes and the arrow keys.
+- **Our products** opens a profile when you select an image. Use the thumbnails, horizontal swipes or arrow keys to change views in the GPU AC gallery.
+- **sLLM Mini Box** appears after the product grid and inside the server profile. Drag to rotate the server, switch viewpoints or lift the cover to inspect the GPU modules.
 - **Explore the system** opens detailed views from the menu, product grid or profiles. In the 3D tour, the four arm markers on the sculpture link to the same views. The named links below the sculpture are an alternative on small screens.
 - **3D tour** starts with an inset viewport that opens into the mountain scene. Scroll through the four products or jump to a numbered stop. Select an object or its layer button to separate and reassemble the parts. Continue scrolling or use the skip link to reach the pilot planner.
 - **Ask AI** copies a self-contained prompt for an assistant of your choice. The page does not send it to an AI service.
@@ -57,6 +58,7 @@ Remotion may download a compatible headless browser on first use. The 3D film re
 
 - `src/app` contains the Next.js App Router shell and responsive Tailwind CSS styles.
 - `src/ui/Landing.tsx` composes the page. `catalog.ts` and `content.ts` supply product and interface copy.
+- `src/showroom/ServerViewer.tsx` provides the interactive server. `src/ui/ServerDisplay.tsx` loads it as the section approaches the viewport and in the product profile.
 - `src/ui/useFlight.ts` maps the native scroll range onto a single pass through the immersive scene. `src/world` contains the independent opening and tour renderers. The page suspends offscreen animation and loads the tour near its section.
 - `src/fonts.css` loads local Apfel Grotezk, Paperlogy and Michroma. LDRS Bouncy appears during loading only.
 - `public/photography` contains original GPT ImageGen artwork. See the [image prompts and art direction](docs/photography.md), [landing-page motion study](docs/lusion-observations.md) and [immersive sequence study](docs/observations.md).

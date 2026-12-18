@@ -86,7 +86,7 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visi
   margin: 0 0 2.5vw 25.5%; width: 41.2%; font-size: 2.53vw;
   line-height: 1.075; letter-spacing: -.036em; text-wrap: balance;
 }
-:lang(ko) .opening h1 { line-height: 1.21; font-size: 2.3vw; letter-spacing: -.065em; }
+:lang(ko) .opening h1 { line-height: 1.3; font-size: 2.3vw; letter-spacing: -.048em; }
 .kinetic { flex: 1; min-height: 44svh; border-radius: var(--round); background: #16161f; }
 .registration { height: max(3.95vw, 44px); }
 .registration > span { width: clamp(12px, 1.1vw, 19px); aspect-ratio: 1; position: relative; }
@@ -106,7 +106,8 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visi
 .giant { font-size: 10.1vw; position: relative; }
 .giant span { display: block; }
 .giant span:first-child { padding-left: 15.1vw; }
-:lang(ko) .giant, :lang(ko) .title, :lang(ko) .invitation h2 { line-height: 1.18; letter-spacing: -.08em; }
+:lang(ko) .giant, :lang(ko) .title, :lang(ko) .invitation h2 { line-height: 1.18; letter-spacing: -.056em; text-wrap: balance; }
+:lang(ko) .giant { font-size: 8.65vw; }
 .approach-grid { display: grid; grid-template-columns: 45% 49%; justify-content: space-between; margin-top: 6.5vw; }
 .process { aspect-ratio: 16 / 9; border-radius: var(--round); margin-top: 7.1vw; background: #6141dc; }
 .process img { mix-blend-mode: luminosity; opacity: .66; }
@@ -140,7 +141,17 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visi
 .entry .eyeline { font-size: clamp(10px, .89vw, 18px); margin: 1.35vw 0 .43vw; }
 .product-title { font-size: 3.32vw; letter-spacing: -.056em; line-height: 1.1; }
 .product-title span { display: none; }
-.portfolio > .capsule { display: flex; margin: 7.5vw auto 0; position: relative; z-index: 1; }
+.viewer-section { padding-top: 12vw; }
+.viewer-lead {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  margin-bottom: 3.4vw; gap: 24px;
+}
+.viewer-lead .eyeline { margin-bottom: 1.32em; }
+.viewer-lead h2 { font-size: 5.2vw; letter-spacing: -.05em; line-height: 1.05; text-wrap: balance; }
+:lang(ko) .viewer-lead h2 { font-size: 4.9vw; line-height: 1.22; }
+.viewer-lead .capsule { flex: none; }
+.server-display { width: 100%; aspect-ratio: 2; min-height: 400px; border-radius: var(--round); background: #0b0a14; }
+.server-display[data-display="profile"] { aspect-ratio: 3 / 2; min-height: 370px; border-radius: calc(var(--round) * .72); }
 .prelude { padding-top: 12.3vw; }
 .prelude .title { max-width: 78vw; text-wrap: balance; }
 .phone-copy { display: none; }
@@ -225,8 +236,9 @@ footer {
   .registration > span { width: 14px; }
   .registration > a { font-size: 14px; }
   .approach, .portfolio { padding-top: 21vw; }
-  .giant { font-size: 19.9vw; line-height: .99; }
+  .giant { font-size: 15.6vw; line-height: .99; }
   .giant span:first-child { padding: 0; }
+  :lang(ko) .giant { font-size: 11.2vw; }
   .violet { width: 158vw; left: -33vw; top: 27vw; }
   .approach-grid { display: block; margin-top: 15vw; }
   .paragraph { font-size: clamp(17px, 4.57vw, 24px); letter-spacing: -.018em; line-height: 1.26; }
@@ -234,17 +246,23 @@ footer {
   .capsule { font-size: 13px; }
   .portfolio-lead { display: block; margin-bottom: 12vw; }
   .title { font-size: 15.1vw; }
-  .portfolio-lead h2 { width: 6ch; }
+  .portfolio-lead h2 { width: min-content; }
   :lang(ko) .portfolio-lead h2 { width: auto; }
   .portfolio-lead p, :lang(ko) .portfolio-lead p { width: 90%; margin-top: 8vw; font-size: clamp(12px, 3.3vw, 17px); }
   .product-grid { grid-template-columns: 1fr; gap: 14vw; }
   .entry .eyeline { margin: 3.9vw 0 1.54vw; font-size: clamp(10px, 2.5vw, 15px); }
   .product-title { font-size: 6.8vw; }
   .product-title span { display: inline; }
-  .portfolio > .capsule { margin-top: 17vw; }
+  .viewer-section { padding-top: 22vw; }
+  .viewer-lead { align-items: flex-start; flex-direction: column; margin-bottom: 7vw; gap: 6vw; }
+  .viewer-lead h2 { font-size: 10.5vw; }
+  :lang(ko) .viewer-lead h2 { font-size: 8vw; }
+  .server-display[data-display="feature"] { aspect-ratio: 1; }
+  .server-display[data-display="profile"] { aspect-ratio: 1; }
   .aqua { width: 164vw; right: -83vw; top: 11vw; }
   .prelude { padding-top: 23vw; }
   .prelude .title { max-width: none; line-height: 1; }
+  :lang(ko) .prelude .title { line-height: 1.2; font-size: 12.1vw; }
   .phone-copy { display: block; font-size: 4.6vw; margin-top: 14vw; }
   .phone-copy p + p { margin-top: .85em; }
   .invitation h2 { font-size: min(13.6vw, 12svh); margin: .48em 0 .76em; }

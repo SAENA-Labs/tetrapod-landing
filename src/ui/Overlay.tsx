@@ -2,6 +2,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Bouncy } from "ldrs/react";
+import { ServerDisplay } from "./ServerDisplay";
 import { Prompt, Brief } from "./Brief";
 import { products, ui, type Locale, type Product } from "./catalog";
 import { angles, destinations, images, site, srcFor } from "./content";
@@ -88,38 +89,40 @@ function ProductProfile({ product, lang, show }: { product: Product; lang: Local
   const c = site[lang];
   const text = ui[lang];
   const index = products.indexOf(product);
-  const hardware = Boolean(product.asset);
+  const hasGallery = product.asset === "gpu";
   function navigate(step: number) {
     setSlide((current) => (current + step + angles.length) % angles.length);
   }
   useEffect(() => {
-    if (!hardware) return;
+    if (!hasGallery) return;
     function key(event: KeyboardEvent) {
       if (event.key === "ArrowRight") navigate(1);
       if (event.key === "ArrowLeft") navigate(-1);
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [hardware]);
+  }, [hasGallery]);
   return (
     <div className="profile sheet">
       <figure className="profile-image">
+        {product.asset === "server" ? <ServerDisplay lang={lang} display="profile" /> : (
         <div className="photo relative overflow-hidden"
           onPointerDown={(e) => { touch.current = e.clientX; }}
           onPointerUp={(e) => {
-            if (touch.current === null || !hardware) return;
+            if (touch.current === null || !hasGallery) return;
             const distance = e.clientX - touch.current;
             if (Math.abs(distance) > 36) navigate(distance < 0 ? 1 : -1);
             touch.current = null;
           }}
         >
           <Image
-            src={hardware ? srcFor(product, slide) : "/photography/" + images[index] + ".webp"}
-            alt={product.name + (hardware ? " / " + angles[slide][lang] : "")}
+            src={hasGallery ? srcFor(product, slide) : "/photography/" + images[index] + ".webp"}
+            alt={hasGallery ? product.name + " / " + angles[slide][lang] : c.softwareAlt[index]}
             fill unoptimized draggable={false} className="object-contain"
           />
         </div>
-        {hardware && (
+        )}
+        {hasGallery && (
           <>
             <div className="thumbs flex items-center justify-between">
               {angles.map((view, i) => (
