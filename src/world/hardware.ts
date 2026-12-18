@@ -1,5 +1,9 @@
 import * as T from "three";
-import { alloy, attach, box, disc, glow, lamp, node, random, repeat, smooth, strokes, type Assembly } from "./kit";
+import { installBoard } from "./server/board";
+import { keyX, keyY } from "./server/intakeProfile";
+import { serverFront, supplyInputs } from "./server/panels";
+import { installCards, slotX } from "./server/cards";
+import { alloy, attach, box, disc, node, random, repeat, smooth, strokes, type Assembly } from "./kit";
 
 function guides(parent: T.Group, x: number, z: number) {
   const points: number[] = [];
@@ -11,34 +15,6 @@ function guides(parent: T.Group, x: number, z: number) {
     }
   }
   return strokes(parent, points, 0xe8dcff, .3);
-}
-
-// Keep the pitch legible at a distance without modelling each opening.
-function grille(parent: T.Group, width: number, height: number, pitch: number) {
-  const material = new T.ShaderMaterial({
-    uniforms: { count: { value: new T.Vector2(width / pitch, height / pitch) } },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-      }`,
-    fragmentShader: `
-      varying vec2 vUv;
-      uniform vec2 count;
-      void main() {
-        vec2 p = vUv * count;
-        vec2 h = vec2(1., 1.73205);
-        vec2 a = mod(p, h) - .5 * h;
-        vec2 b = mod(p - .5 * h, h) - .5 * h;
-        vec2 q = dot(a,a) < dot(b,b) ? a : b;
-        float aa = clamp(.42 * length(fwidth(p)), .015, .275);
-        float surface = smoothstep(.407 - aa, .407 + aa, length(q));
-        vec3 edge = vec3(.088,.081,.109) * (1. + q.y * 1.45 + .4 * vUv.x);
-        gl_FragColor = vec4(mix(vec3(.0025,.002,.006), edge, surface), 1.);
-      }`,
-  });
-  return attach(parent, new T.Mesh(new T.PlaneGeometry(width, height), material));
 }
 
 function boardDetails(parent: T.Group, w: number, d: number, count: number) {
@@ -58,24 +34,66 @@ function boardDetails(parent: T.Group, w: number, d: number, count: number) {
   });
 }
 
+// The rear wall is open at each bracket and at the board's I/O shield.
+// The narrow vertical rails leave the cards free to lift out of the case.
+function serverRear(chassis:T.Group,cover:T.Group,metal:T.Material) {
+  const frame = new T.Shape();
+  frame.moveTo(-1.773,-.631);
+  frame.lineTo(1.773,-.631);
+  frame.lineTo(1.773,.584);
+  for(let i=3;i>=0;i--){
+    const x=slotX(i);
+    frame.lineTo(x+.206,.584);
+    frame.lineTo(x+.206,-.492);
+    frame.lineTo(x-.206,-.492);
+    frame.lineTo(x-.206,.584);
+  }
+  frame.lineTo(-1.773,.584);
+  frame.closePath();
+  const io=new T.Path();
+  io.moveTo(.23,-.385);
+  io.lineTo(.23,.035);
+  io.lineTo(1.68,.035);
+  io.lineTo(1.68,-.385);
+  io.closePath();
+  frame.holes.push(io);
+  for(const x of [.585,1.324]){
+    const bay=new T.Path();
+    bay.moveTo(x-.349,.111);
+    bay.lineTo(x-.349,.517);
+    bay.lineTo(x+.349,.517);
+    bay.lineTo(x+.349,.111);
+    bay.closePath();
+    frame.holes.push(bay);
+  }
+  const rear=new T.ExtrudeGeometry(frame,{
+    depth:.061,curveSegments:3,bevelSize:.003,bevelThickness:.003,bevelSegments:2,
+  });
+  attach(chassis,new T.Mesh(rear,metal),[0,0,-2.649]);
+  supplyInputs(chassis);
+  box(cover,metal,[3.492,.057,.068],[0,.576,-2.615],.01);
+  const heads=alloy(0x86858b,.26,.73);
+  repeat(chassis,new T.CylinderGeometry(.024,.024,.009,16),heads,10,(o,i)=>{
+    o.position.set(i<6 ? -1.64+.341*i : i%2 ? 1.719:.178,
+      i<6 ? -.555 : i<8 ? .518:-.555,-2.655);
+    o.rotation.x=-Math.PI/2;
+  });
+}
+
 // The on-premises Mini Box is a deep server. The removable commercial GPU
 // modules here have their own geometry, separate from the GPU AC study.
 export function createServer() {
   const root = new T.Group();
   const cover = node(root, 0, 0, 0);
   const chassis = node(root, 0, 0, 0);
-  const tray = node(root, 0, 0, 0);
   const nickel = alloy(0xc9c7ce, .37, .74);
   const steel = alloy(0x76747f, .29);
   const metal = alloy(0x33323d, .43);
   const liner = alloy(0x11121b, .49, .36);
-  const board = alloy(0x172930, .51, .28);
-  const gold = alloy(0xe1b571, .28);
-  const led = lamp(0xe2beff, 3.4);
 
   const lid = box(cover,nickel,[3.64,.114,5.35],[0,.661,0],.054);
   box(chassis,nickel,[3.63,.103,5.36],[0,-.665,0],.047);
-  box(chassis,metal,[3.55,1.251,.072],[0,-.02,-2.616],.024);
+  serverRear(chassis,cover,metal);
   box(chassis,liner,[3.61,1.294,.16],[0,0,2.455],.043);
   box(chassis,nickel,[3.958,1.437,.146],[0,0,2.528],.072);
   for (const side of [-1,1]) {
@@ -83,69 +101,7 @@ export function createServer() {
     box(chassis,nickel,[3.671,.039,.171],[0,side * .698,2.618],.019);
   }
 
-  // A real concave front surface, cut in alternating rows. The same
-  // lattice in the fragment stage resolves the much smaller inlet lobes.
-  const skin = new T.PlaneGeometry(3.51,1.364,180,80);
-  const vertices = skin.getAttribute("position");
-  for (let i = 0; i < vertices.count; i++) {
-    const x = skin.getAttribute("uv").getX(i) * 15;
-    const y = (skin.getAttribute("uv").getY(i) - .5) * 5.52;
-    let nearest = 1;
-    for (let row = -3; row <= 3; row++) {
-      const offset = Math.abs(row % 2);
-      const centre = T.MathUtils.clamp(Math.floor(x - offset * .5),0,14-offset) + .5 + .5 * offset;
-      nearest = Math.min(nearest, (x-centre)**2 + (y - .748 * row)**2);
-    }
-    vertices.setZ(i,-.094 * Math.max(0,1-nearest/.274));
-  }
-  skin.computeVertexNormals();
-  const screen = new T.ShaderMaterial({
-    vertexShader: `
-      varying vec2 uv0;
-      varying vec3 viewpoint;
-      void main() {
-        uv0 = uv;
-        vec4 pos = modelViewMatrix * vec4(position,1.);
-        viewpoint = -pos.xyz;
-        gl_Position = projectionMatrix * pos;
-      }`,
-    fragmentShader: `
-      varying vec2 uv0;
-      varying vec3 viewpoint;
-      uniform mat3 normalMatrix;
-      vec2 cell(vec2 p,float row) {
-        float offset = mod(row,2.);
-        float x = clamp(floor(p.x - offset*.5),0.,14.-offset) + .5 + .5 * offset;
-        return p - vec2(x,.748*row);
-      }
-      float inlet(vec2 q, vec2 axis) {
-        return length(vec2(dot(q,axis)-.235,dot(q,vec2(axis.y,-axis.x))) / vec2(.106,.19));
-      }
-      void main() {
-        vec2 p = vec2(uv0.x*15.,(uv0.y-.5)*5.52);
-        float row = clamp(floor(p.y/.748),-3.,2.);
-        vec2 a = cell(p,row), b = cell(p,row+1.);
-        vec2 q = dot(a,a)<dot(b,b) ? a : b;
-        float r = length(q);
-        float scoop = 1. - smoothstep(.49,.532,r);
-        float d = min(inlet(q,vec2(0.,1.)), min(inlet(q,vec2(.866025,-.5)),inlet(q,vec2(-.866025,-.5))));
-        float aa = clamp(fwidth(d)*.46,.022,.69);
-        float cut = 1. - smoothstep(1.-aa,1.+aa,d);
-        vec3 V = normalize(viewpoint);
-        vec3 N = normalize(normalMatrix * vec3(-2.37*q*scoop,1.));
-        vec3 L = normalize(vec3(-.23,.76,.56));
-        float key = max(0.,dot(N,L));
-        float glint = pow(max(0.,dot(N,normalize(V+L))),22.);
-        float edge = pow(1. - abs(dot(N,V)),3.);
-        float brush = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-        vec3 metal = vec3(.72,.705,.785) * (.138 + .77*key + .57*glint + .34*edge + brush*.026);
-        metal *= .6 + .4 * smoothstep(.08,.51,r);
-        gl_FragColor = vec4(mix(metal,vec3(.004,.004,.007),cut),1.);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
-  const intake = attach(chassis,new T.Mesh(skin,screen),[0,0,2.704]);
+  const {intake,light}=serverFront(chassis);
   const sides = [-1,1].map((side) => {
     const x = side * 1.86;
     const panel = box(chassis,nickel,[.077,1.209,5.34],[side * 1.78,-.006,0],.034);
@@ -161,58 +117,29 @@ export function createServer() {
     attach(chassis,new T.Mesh(new T.TubeGeometry(grip,48,.034,12),alloy(0xd3d1de,.14,.91)));
     return panel;
   });
-  disc(chassis,led,.014,.019,[1.791,.541,2.706],24).rotation.x = Math.PI / 2;
-  const light = glow(chassis,[1.791,.541,2.728],.174,.174,0xaa51ff,.42);
-  const mainboard = node(chassis, 0,-.52,-.193);
-  box(mainboard,board,[3.24,.06,4.57],[0,0,0],.019);
-  boardDetails(mainboard,3.24,4.57,173);
-  repeat(mainboard,new T.BoxGeometry(.042,.243,.897),board,16,(obj,i) => {
-    obj.position.set(.89 + (i % 8) * .079,.166,i < 8 ? -.972 : .368);
-  });
-  repeat(mainboard,new T.BoxGeometry(.043,.009,.889),gold,16,(obj,i) => {
-    obj.position.set(.89 + (i % 8) * .079,.291,i < 8 ? -.972 : .368);
-  });
-  repeat(mainboard,new T.BoxGeometry(.018,.337,.574),steel,24,(obj,i) => {
-    obj.position.set(.742 + i * .033,.205,1.215);
-  });
-
-  const cards: T.Group[] = [];
-  for (let i = 0; i < 4; i++) {
-    const x = -1.234 + .518 * i;
-    const card = node(tray, x,.084,-.091);
-    cards.push(card);
-    box(mainboard,liner,[.172,.159,2.831],[x,.099,.137],.032);
-    box(card, steel, [.422,.91,3.44], [0,0,0], .037);
-    box(card, liner, [.334,.029,3.26], [.028,.449,0], .014);
-    box(card, metal, [.02,.783,3.186], [.21,0,0], .01);
-    box(card, gold, [.073,.094,1.349], [0,-.482,.516], .01);
-    grille(card,.331,.794,.047).position.set(0,0,1.722);
-    repeat(card,new T.BoxGeometry(.091,.019,.019),steel,51,(obj,j) => {
-      obj.position.set(-.136,.471,(j - 25) * .039);
-    });
-    const cable = new T.CatmullRomCurve3([
-      new T.Vector3(0,.133,-1.703), new T.Vector3(0,.218,-1.989),
-      new T.Vector3(.071,-.033,-2.144), new T.Vector3(.075,-.437,-2.19),
-    ]);
-    attach(card, new T.Mesh(new T.TubeGeometry(cable,20,.054,9), liner));
-  }
+  const runFans=installBoard(chassis);
+  const modules=installCards(root);
+  const cards=modules.map(module=>module.root);
   const guide = guides(root,1.485,1.856);
   return {
-    root,
+    root,cover,chassis,cards,modules,
     surfaces: { intake, lid, sides },
-    anchors: [node(cover,-.68,.734,1.32),node(cards[2],0,.49,.93),node(chassis,1.791,.541,2.719)],
+    anchors: [node(cover,-.68,.734,1.32),node(cards[2],.089,.458,.802),node(chassis,keyX,keyY,2.712)],
     pose(spread: number, seconds: number, _local = 0) {
       cover.position.y = 1.28 * spread;
       chassis.position.y = -1.34 * spread;
-      const offset = smooth(.08,1,spread);
-      cards.forEach((card,i) => {
-        card.position.x = -1.234 + .518 * i + (i - 1.5) * .305 * offset;
-        card.position.y = .084 + .037 * offset * (i % 2 ? 1 : -1);
+      runFans(seconds);
+      // Unseat the edge contacts before spreading laterally. This keeps
+      // the processor and memory bank visible through the open tray.
+      const offset=smooth(.45,1,spread);
+      cards.forEach((card,i)=>{
+        card.position.x=slotX(i)-(3-i)*.165*offset;
+        card.position.y=.07+.078*offset*(i%2 ? 1:-1);
       });
       guide.visible = spread > .02;
       guide.scale.y = .78 * spread;
       guide.material.opacity = .34 * spread;
-      light.value = .23 + .086 * Math.sin(seconds * 1.68);
+      light.value = .073 + .017 * Math.sin(seconds * 1.68);
     },
   };
 }

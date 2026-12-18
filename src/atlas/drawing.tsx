@@ -1,4 +1,5 @@
 import { Fragment, useId, type ReactNode } from "react";
+import { keyX, keyY, radius, silhouette, socketY, vents } from "../world/server/intakeProfile";
 import { FaceText, Line, Solid } from "./anatomy/draw";
 import {
   corners, cylinder, depthOf, insetPlan, onTop, planOutline, sideMatrix,
@@ -37,6 +38,48 @@ export function Grille({ w, h, pitch = 7 }: { w: number; h: number; pitch?: numb
         </pattern>
       </defs>
       <rect width={w} height={h} rx="2.5" fill={'url(#' + id + ')'} stroke="#a59fb3" strokeWidth=".75" />
+    </g>
+  );
+}
+
+// The drawing and 3D assembly use exactly the same vent coordinates.
+// Rescale each impression uniformly for the shallower isometric front.
+export function MiniBoxFront({w,h}:{w:number;h:number}) {
+  const uid=useId();
+  const sx=w/3.506, sy=h/1.36;
+  const scale=Math.min(1,1.2*sy/sx);
+  const impression=silhouette.map((p,i)=>
+    (i===0 ? "M":p.length===2 ? "L":"Q")+p.join(" ")).join(" ")+"Z";
+  return (
+    <g transform={`translate(${w/2} ${h/2}) scale(${sx} ${-sy})`}>
+      <defs>
+        <linearGradient id={uid+"satin"} x1="0" y1="0" x2=".4" y2="1">
+          <stop stopColor="#878795"/>
+          <stop offset=".31" stopColor="#ceced6"/>
+          <stop offset=".52" stopColor="#b0afbd"/>
+          <stop offset="1" stopColor="#e0dfe5"/>
+        </linearGradient>
+        <g id={uid+"stamp"}>
+          <path d={impression} stroke="#fff" strokeOpacity=".64" strokeWidth=".116" fill="#15151f"/>
+          <path d={impression} fill="#14141f" stroke="#474754" strokeWidth=".035"/>
+          <circle r=".219" cy="-.069" fill="#454453" stroke="#11111c" strokeWidth=".04"/>
+        </g>
+      </defs>
+      <rect x="-1.753" y="-.68" width="3.506" height="1.36" rx=".04"
+        fill={`url(#${uid}satin)`} stroke="#f1eef4" strokeWidth=".007"/>
+      {vents.map(({x,y},i)=><use key={i} href={"#"+uid+"stamp"}
+        transform={`translate(${x} ${y}) scale(${radius*scale} ${radius/scale})`}/>)}
+      <g transform={`translate(${keyX} ${keyY}) scale(${sy/sx} 1)`}>
+        <circle r=".12" fill="#2a2531" stroke="#f4effa" strokeWidth=".007"/>
+        <circle r=".101" fill="#c4c1cd" stroke="#9956df" strokeWidth=".013"/>
+        <path d="M0 .06V.005 M-.029 .031A.05 .05 0 1 1 .029 .031"
+          fill="none" stroke="#21212f" strokeWidth=".011" strokeLinecap="round"/>
+      </g>
+      {[-1,1].map(sign=><circle key={sign} cx={keyX+.033*sign} cy=".021" r=".014"
+        fill={sign<0?"#a553ed":"#f6f5fc"} stroke="#353044" strokeWidth=".007"/>)}
+      <rect x={keyX-.109} y={socketY-.042} width=".218" height=".084" rx=".038"
+        fill="#171721" stroke="#edeaf5" strokeWidth=".009"/>
+      <rect x={keyX-.072} y={socketY-.008} width=".144" height=".016" rx=".007" fill="#92919b"/>
     </g>
   );
 }

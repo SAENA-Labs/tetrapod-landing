@@ -16,14 +16,8 @@ function electronics(board: T.Group, grain: T.Texture, brush: T.Texture, mask: T
   silver.roughnessMap = vapor.roughnessMap = brush;
   black.roughnessMap = grain;
   const rng = random(62472);
-  box(board,substrate,[3.325,.813,.046],[0,0,-.074],.008);
   const lacquer = new T.MeshStandardMaterial({ map:mask,roughness:.48,metalness:.27 });
   attach(board,new T.Mesh(new T.PlaneGeometry(3.31,.802),lacquer),[0,0,-.0506]);
-  box(board,substrate,[1.461,.092,.046],[-.48,-.437,-.074],.006);
-  repeat(board,new T.BoxGeometry(.018,.073,.01),gold,53,(part,i)=>{
-    part.position.set(-1.19+(i+(i>8 ? 1:0))*.0267,-.441,-.048);
-  });
-
   // Registers, terminations and fine-pitch ceramic bypass capacitors.
   const memory = (part: T.Object3D,i:number) => {
     part.position.set((.476+Math.floor((i%12)/3)*.251)*(i<12 ? 1:-1),((i%3)-1)*.224,-.029);
@@ -152,14 +146,16 @@ export function rackAssembly(scene:T.Scene,next:T.Texture,grain:T.Texture,textur
   textures.add(brush);
   textures.add(mask);
   const slide = chassisDetails(server,brush);
-  const card = server.anchors[1].parent!;
+  const {root:card,board:pcb,shell,backplate} = server.modules[2];
   const slot = card.position.clone();
-  const cover = new T.Group();
-  for (const part of [...card.children]) if (part instanceof T.Mesh) cover.add(part);
-  card.add(cover);
-  const board = node(card,0,0,0);
+  // The card keeps its original bracket, edge contacts and solder mask.
+  // The close view adds components on the PCB's +X face, independent
+  // of the casing, so its edge connector never moves with the heatsink.
+  const board = node(pcb,.0436,0,0);
   board.rotation.y = Math.PI/2;
+  board.scale.set(.724,1,.59);
   const { packageRoot,thermal,sink } = electronics(board,grain,brush,mask);
+  packageRoot.scale.y=.724;
   const reveal = portal(packageRoot,[0,0,.1307],.293,.293,next);
   const point = new T.Vector3();
   const view = new T.Vector3();
@@ -188,11 +184,13 @@ export function rackAssembly(scene:T.Scene,next:T.Texture,grain:T.Texture,textur
     slide.visible = rack>.04;
     slide.position.z = lerp(-1.57,-3.2,rack);
     slide.position.y = -.41-1.34*open;
-    card.position.z = slot.z + 3.93*take;
+    card.position.z = lerp(slot.z,3.839,take);
     card.position.y += .06*take;
+    card.position.x = lerp(card.position.x,-.067,smooth(6.23,6.47,p));
     card.rotation.z = roll*1.09;
     board.visible = take > 0;
-    cover.position.set(-.949*slip,-.239*slip,-.61*slip);
+    shell.position.set(.697*slip,-1.328*slip,-.817*slip);
+    backplate.position.set(-.849*slip,-.11*slip,-.298*slip);
     thermal.position.set(-.084*peel,.17*peel,.759*peel);
     sink.position.z = .26*smooth(6.31,6.6,p);
     packageRoot.position.z = .059*expose;
@@ -204,7 +202,8 @@ export function rackAssembly(scene:T.Scene,next:T.Texture,grain:T.Texture,textur
     const portrait = 1-smooth(.52,1.64,aspect);
     const focus = smooth(6.25,6.59,p);
     const straight = smooth(6.92,7.52,p);
-    const d = magnification(p) * (1+portrait*lerp(.21,.5,smooth(6.66,7,p)));
+    const d = magnification(p) * lerp(.91,.724,smooth(6.47,6.98,p))
+      * (1+portrait*lerp(.21,.5,smooth(6.66,7,p)));
     packageRoot.localToWorld(point.set(0,0,.1307));
     view.set(d,d*(lerp(.627,.069,straight)-y*.057),d*(lerp(.492,.079,straight)+x*.089));
     frame.position.copy(point).add(view);
