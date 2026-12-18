@@ -73,101 +73,96 @@ export function createServer() {
   const gold = alloy(0xe1b571, .28);
   const led = lamp(0xe2beff, 3.4);
 
-  const lid = box(cover, nickel, [3.63,.055,5.35], [0,.694,0], .019);
-  const exhaust = grille(cover, 3.08, 1.25, .059);
-  exhaust.position.set(0,.724,-1.64);
-  exhaust.rotation.x = -Math.PI / 2;
-  repeat(cover, new T.CylinderGeometry(.024,.024,.008,12), metal, 32, (obj,i) => {
-    obj.position.set(i % 2 ? -1.72 : 1.72, .722, (Math.floor(i / 2) - 7.5) * .336);
-  });
-  box(chassis, metal, [3.63,.079,5.36], [0,-.675,0], .021);
-  box(chassis, metal, [3.56,1.32,.085], [0,0,-2.62], .018);
-  box(chassis, liner, [3.62,1.362,.243], [0,0,2.439], .032);
+  const lid = box(cover,nickel,[3.64,.114,5.35],[0,.661,0],.054);
+  box(chassis,nickel,[3.63,.103,5.36],[0,-.665,0],.047);
+  box(chassis,metal,[3.55,1.251,.072],[0,-.02,-2.616],.024);
+  box(chassis,liner,[3.61,1.294,.16],[0,0,2.455],.043);
+  box(chassis,nickel,[3.958,1.437,.146],[0,0,2.528],.072);
+  for (const side of [-1,1]) {
+    box(chassis,nickel,[.225,1.433,.165],[side * 1.863,0,2.621],.068);
+    box(chassis,nickel,[3.671,.039,.171],[0,side * .698,2.618],.019);
+  }
 
-  const rim = (w: number, h: number, r: number) => {
-    const s = new T.Shape();
-    s.moveTo(-w+r,-h);
-    s.lineTo(w-r,-h); s.quadraticCurveTo(w,-h,w,-h+r);
-    s.lineTo(w,h-r); s.quadraticCurveTo(w,h,w-r,h);
-    s.lineTo(-w+r,h); s.quadraticCurveTo(-w,h,-w,h-r);
-    s.lineTo(-w,-h+r); s.quadraticCurveTo(-w,-h,-w+r,-h);
-    s.closePath();
-    return s;
-  };
-  const bezel = rim(1.967,.704,.077);
-  bezel.holes.push(rim(1.647,.661,.085));
-  const surround = new T.ExtrudeGeometry(bezel, {
-    depth: .122, bevelThickness: .013, bevelSize: .012, bevelSegments: 3, curveSegments: 10,
-  });
-  attach(chassis, new T.Mesh(surround, nickel), [0,0,2.654]);
-
-  // One continuous sheet, uniformly unwrapped for the photographic finish.
-  const skin = new T.PlaneGeometry(3.307,1.341,120,1);
+  // A real concave front surface, cut in alternating rows. The same
+  // lattice in the fragment stage resolves the much smaller inlet lobes.
+  const skin = new T.PlaneGeometry(3.51,1.364,180,80);
   const vertices = skin.getAttribute("position");
   for (let i = 0; i < vertices.count; i++) {
-    const phase = skin.getAttribute("uv").getX(i) * 5 * Math.PI;
-    vertices.setZ(i, .157 * Math.abs(Math.sin(phase)));
+    const x = skin.getAttribute("uv").getX(i) * 15;
+    const y = (skin.getAttribute("uv").getY(i) - .5) * 5.52;
+    let nearest = 1;
+    for (let row = -3; row <= 3; row++) {
+      const offset = Math.abs(row % 2);
+      const centre = T.MathUtils.clamp(Math.floor(x - offset * .5),0,14-offset) + .5 + .5 * offset;
+      nearest = Math.min(nearest, (x-centre)**2 + (y - .748 * row)**2);
+    }
+    vertices.setZ(i,-.094 * Math.max(0,1-nearest/.274));
   }
   skin.computeVertexNormals();
   const screen = new T.ShaderMaterial({
     vertexShader: `
       varying vec2 uv0;
-      varying vec3 normalV;
+      varying vec3 viewpoint;
       void main() {
         uv0 = uv;
-        normalV = normalMatrix * normal;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+        vec4 pos = modelViewMatrix * vec4(position,1.);
+        viewpoint = -pos.xyz;
+        gl_Position = projectionMatrix * pos;
       }`,
     fragmentShader: `
       varying vec2 uv0;
-      varying vec3 normalV;
+      varying vec3 viewpoint;
+      uniform mat3 normalMatrix;
+      vec2 cell(vec2 p,float row) {
+        float offset = mod(row,2.);
+        float x = clamp(floor(p.x - offset*.5),0.,14.-offset) + .5 + .5 * offset;
+        return p - vec2(x,.748*row);
+      }
+      float inlet(vec2 q, vec2 axis) {
+        return length(vec2(dot(q,axis)-.235,dot(q,vec2(axis.y,-axis.x))) / vec2(.106,.19));
+      }
       void main() {
-        vec2 p = uv0 * vec2(156.,63.);
-        vec2 h = vec2(1.,1.73205);
-        float d = min(length(mod(p,h)-h*.5),length(mod(p-h*.5,h)-h*.5));
-        float aa = min(.32,.44 * length(fwidth(p)));
-        float holes = smoothstep(.298-aa,.298+aa,d);
-        vec3 N = normalize(normalV);
-        float reflection = pow(max(0.,dot(N,normalize(vec3(-.26,.053,1.)))),15.);
-        float m = (.023 + .269 * reflection) * (.63 + uv0.y * .5);
-        gl_FragColor = vec4(mix(vec3(.005),vec3(.96,.94,1.09)*m, holes),1.);
+        vec2 p = vec2(uv0.x*15.,(uv0.y-.5)*5.52);
+        float row = clamp(floor(p.y/.748),-3.,2.);
+        vec2 a = cell(p,row), b = cell(p,row+1.);
+        vec2 q = dot(a,a)<dot(b,b) ? a : b;
+        float r = length(q);
+        float scoop = 1. - smoothstep(.49,.532,r);
+        float d = min(inlet(q,vec2(0.,1.)), min(inlet(q,vec2(.866025,-.5)),inlet(q,vec2(-.866025,-.5))));
+        float aa = clamp(fwidth(d)*.46,.022,.69);
+        float cut = 1. - smoothstep(1.-aa,1.+aa,d);
+        vec3 V = normalize(viewpoint);
+        vec3 N = normalize(normalMatrix * vec3(-2.37*q*scoop,1.));
+        vec3 L = normalize(vec3(-.23,.76,.56));
+        float key = max(0.,dot(N,L));
+        float glint = pow(max(0.,dot(N,normalize(V+L))),22.);
+        float edge = pow(1. - abs(dot(N,V)),3.);
+        float brush = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+        vec3 metal = vec3(.72,.705,.785) * (.138 + .77*key + .57*glint + .34*edge + brush*.026);
+        metal *= .6 + .4 * smoothstep(.08,.51,r);
+        gl_FragColor = vec4(mix(metal,vec3(.004,.004,.007),cut),1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }`,
   });
-  const intake = attach(chassis, new T.Mesh<T.BufferGeometry,T.Material>(skin,screen), [0,0,2.596]);
+  const intake = attach(chassis,new T.Mesh(skin,screen),[0,0,2.704]);
   const sides = [-1,1].map((side) => {
-    const x = side * 1.804;
-    const panel = box(chassis, metal, [.064,1.343,5.35], [side * 1.784,0,0], .024);
-    box(chassis, liner, [.021,.169,5.33], [1.822 * side,0,0], .009);
-    box(chassis, nickel, [.026,.112,5.28], [1.831 * side,0,0], .01);
-    repeat(chassis, new T.CylinderGeometry(.024,.024,.013,12), steel, 9, (obj,i) => {
-      obj.position.set(1.843 * side,0,(i-4) * .608);
-      obj.rotation.z = Math.PI / 2;
-    });
-    box(chassis,liner,[.174,1.113,.065],[x,-.027,2.785],.031);
-    // The handle is bent in side profile and extruded across its width.
-    const grip = new T.Shape();
-    grip.moveTo(0,.553);
-    grip.lineTo(.072,.553);
-    grip.quadraticCurveTo(.195,.553,.195,.429);
-    grip.lineTo(.195,-.429);
-    grip.quadraticCurveTo(.195,-.553,.072,-.553);
-    grip.lineTo(0,-.553);
-    grip.lineTo(0,-.461);
-    grip.lineTo(.045,-.461);
-    grip.quadraticCurveTo(.102,-.461,.102,-.4);
-    grip.lineTo(.102,.4);
-    grip.quadraticCurveTo(.102,.461,.045,.461);
-    grip.lineTo(0,.461);
-    grip.closePath();
-    const handle = new T.ExtrudeGeometry(grip, {
-      depth: .107, bevelThickness: .014, bevelSize: .013, bevelSegments: 4, curveSegments: 10,
-    });
-    handle.rotateY(-Math.PI / 2);
-    attach(chassis, new T.Mesh(handle,nickel), [x+.053,-.027,2.792]);
+    const x = side * 1.86;
+    const panel = box(chassis,nickel,[.077,1.209,5.34],[side * 1.78,-.006,0],.034);
+    for (const y of [-.521,.521]) {
+      disc(chassis,steel,.04,.02,[x,y,2.705],24).rotation.x = Math.PI / 2;
+    }
+    const grip = new T.CatmullRomCurve3([
+      new T.Vector3(x,.521,2.602), new T.Vector3(x,.521,2.784),
+      new T.Vector3(x,.488,2.833), new T.Vector3(x,.419,2.843),
+      new T.Vector3(x,-.419,2.843), new T.Vector3(x,-.488,2.833),
+      new T.Vector3(x,-.521,2.784), new T.Vector3(x,-.521,2.602),
+    ]);
+    attach(chassis,new T.Mesh(new T.TubeGeometry(grip,48,.034,12),alloy(0xd3d1de,.14,.91)));
     return panel;
   });
-  box(chassis, led, [.147,.016,.02], [1.804,.601,2.789], .007);
-  const light = glow(chassis, [1.804,.601,2.819], .353,.18,0xad70ff,.28);
+  disc(chassis,led,.014,.019,[1.791,.541,2.706],24).rotation.x = Math.PI / 2;
+  const light = glow(chassis,[1.791,.541,2.728],.174,.174,0xaa51ff,.42);
   const mainboard = node(chassis, 0,-.52,-.193);
   box(mainboard,board,[3.24,.06,4.57],[0,0,0],.019);
   boardDetails(mainboard,3.24,4.57,173);
@@ -204,8 +199,8 @@ export function createServer() {
   const guide = guides(root,1.485,1.856);
   return {
     root,
-    surfaces: { intake, lid, sides, exhaust },
-    anchors: [node(cover,-.68,.734,1.32),node(cards[2],0,.49,.93),node(chassis,1.804,.601,2.789)],
+    surfaces: { intake, lid, sides },
+    anchors: [node(cover,-.68,.734,1.32),node(cards[2],0,.49,.93),node(chassis,1.791,.541,2.719)],
     pose(spread: number, seconds: number, _local = 0) {
       cover.position.y = 1.28 * spread;
       chassis.position.y = -1.34 * spread;
