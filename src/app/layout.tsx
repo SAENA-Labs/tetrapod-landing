@@ -1,0 +1,24 @@
+import type { Metadata, Viewport } from "next";
+import "@/fonts.css";
+import "ldrs/react/Bouncy.css";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "TETRAPOD — Enterprise AI by Saena Labs",
+  description:
+    "Explore TETRAPOD, from ERP connections and AI workflows to local language models and GPU infrastructure.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#08070F",
+  colorScheme: "dark",
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
