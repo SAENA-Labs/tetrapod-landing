@@ -1,0 +1,19 @@
+@import "@fontsource/apfel-grotezk/400.css";
+@import "@fontsource/apfel-grotezk/700.css";
+@import "@fontsource/michroma/400.css";
+
+@font-face {
+  font-family: Paperlogy;
+  src: url("/fonts/Paperlogy-4Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Paperlogy;
+  src: url("/fonts/Paperlogy-7Bold.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
