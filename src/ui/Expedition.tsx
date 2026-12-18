@@ -46,8 +46,17 @@ export function Expedition({ lang, paused, inspect, atlas }: Props) {
               <h2 id="product-name">{product.name}</h2>
               <p className="body">{product[lang].body}</p>
               <div className="product-actions micro flex flex-wrap items-center">
-                <button className="bracket" onClick={toggle} aria-pressed={expanded}>{toggleLabel}</button>
-                <button className="tour-atlas" onClick={() => atlas(chapter - 1)} aria-haspopup="dialog">{page.atlas} ↗</button>
+                {product.asset === "gpu" ? (
+                  <>
+                    <button className="bracket" onClick={() => atlas(3)} aria-haspopup="dialog">{page.chipLink} ↗</button>
+                    <button className="tour-atlas" onClick={toggle} aria-pressed={expanded}>{toggleLabel}</button>
+                  </>
+                ) : (
+                  <>
+                    <button className="bracket" onClick={toggle} aria-pressed={expanded}>{toggleLabel}</button>
+                    <button className="tour-atlas" onClick={() => atlas(chapter - 1)} aria-haspopup="dialog">{page.atlas} ↗</button>
+                  </>
+                )}
                 <button className="open-gallery flex items-center gap-2" onClick={() => inspect(product)} aria-haspopup="dialog">
                   {product.asset && (
                     <Image unoptimized width={56} height={37} src={"/photography/" + product.asset + "-studio.webp"} alt="" />

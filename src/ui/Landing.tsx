@@ -70,7 +70,7 @@ export function Landing() {
                     src={"/photography/" + images[i] + ".webp"} />
                   {product.asset && (
                     <Image fill unoptimized alt="" className="alternate object-cover"
-                      src={"/photography/" + product.asset + "-installed.webp"} />
+                      src={product.asset === "gpu" ? "/photography/gpu-exploded.webp" : "/photography/server-installed.webp"} />
                   )}
                   <span className="cover-focus grid place-items-center" aria-hidden="true">↗</span>
                 </span>
@@ -79,8 +79,9 @@ export function Landing() {
                 </span>
                 <span className="product-title block"><span aria-hidden="true">→ </span>{product.name}</span>
               </button>
-              <button className="entry-atlas eyeline" onClick={() => show({ atlas: i })} aria-haspopup="dialog">
-                {c.atlas} ↗
+              <button className={product.asset === "gpu" ? "capsule dark mt-4" : "entry-atlas eyeline"}
+                onClick={() => show({ atlas: i })} aria-haspopup="dialog">
+                {product.asset === "gpu" ? c.chipTour : c.atlas} ↗
               </button>
               </article>
             ))}

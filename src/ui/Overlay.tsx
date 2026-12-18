@@ -126,7 +126,8 @@ function ProductProfile({ product, lang, show }: { product: Product; lang: Local
           <>
             <div className="thumbs flex items-center justify-between">
               {angles.map((view, i) => (
-                <button key={i} onClick={() => setSlide(i)} aria-label={view[lang]} aria-pressed={slide === i}>
+                <button key={i} onClick={() => setSlide(i)} aria-label={view[lang]} aria-pressed={slide === i}
+                  className="min-w-0" style={{ maxWidth: "calc((100% - 36px) / 4)" }}>
                   <Image width={96} height={64} unoptimized src={srcFor(product, i)} alt="" />
                 </button>
               ))}
@@ -143,14 +144,21 @@ function ProductProfile({ product, lang, show }: { product: Product; lang: Local
         <p className="eyeline">0{index + 1} / {product[lang].field}</p>
         <h2 id="panel-title">{product.name}</h2>
         <p>{product[lang].body}</p>
-        <p className="eyeline">{c.example}</p>
-        <p>{c.steps[index]}</p>
+        {hasGallery && (
+          <button className="capsule dark mt-5" onClick={() => show({ atlas: index })}>
+            {c.chipTour}<span>↗</span>
+          </button>
+        )}
+        <p className="eyeline">{hasGallery ? c.chipExample : c.example}</p>
+        <p>{hasGallery ? c.chipMemory : c.steps[index]}</p>
         <div className="flex flex-wrap gap-3">
-          <button className="capsule dark" onClick={() => show({ atlas: index })}>{c.atlas}<span>↗</span></button>
+          {!hasGallery && (
+            <button className="capsule dark" onClick={() => show({ atlas: index })}>{c.atlas}<span>↗</span></button>
+          )}
           <button className="capsule" onClick={() => {
             show(null);
             requestAnimationFrame(() => seekChapter(index + 1));
-          }}>{c.all}<span>↓</span></button>
+          }}>{hasGallery ? c.mainTour : c.all}<span>↓</span></button>
           <button className="capsule" onClick={() => show({ brief: index })}>{c.plan}<span>↗</span></button>
         </div>
       </section>

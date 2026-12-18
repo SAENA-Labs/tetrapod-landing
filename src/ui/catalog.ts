@@ -56,13 +56,13 @@ export const products: Product[] = [
     name: "GPU AC",
     asset: "gpu",
     en: {
-      field: "AI acceleration",
-      body: "We’re researching an inference card that would encode fixed model weights in silicon. The goal is to move less data during repeated calculations.",
+      field: "Model weights in silicon",
+      body: "We’re researching how to build selected model weights into a chip’s gates and wiring. A GPU typically reads these weights from VRAM, which can use HBM.",
       layers: ["Heatsink", "Inference chip", "Board"],
     },
     ko: {
-      field: "AI 추론 가속 카드",
-      body: "모델의 일부 가중치를 실리콘 회로에 직접 구현하는 방식을 연구합니다. 추론할 때 메모리에서 같은 데이터를 반복해서 읽는 횟수를 줄이는 게 목표입니다.",
+      field: "가중치를 새긴 실리콘 칩",
+      body: "모델의 일부 가중치 자체를 실리콘 칩의 논리 게이트와 배선으로 구현하는 방법을 연구합니다. 일반적인 GPU는 HBM 같은 그래픽 메모리(VRAM)에서 이 가중치를 읽습니다.",
       layers: ["방열판", "추론 칩", "기판"],
     },
   },

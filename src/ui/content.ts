@@ -3,6 +3,11 @@ import type { Product } from "./catalog";
 export const site = {
   en: {
     atlas: "Explore the system",
+    chipTour: "Explore the chip in 3D",
+    chipLink: "3D chip tour",
+    chipExample: "What stays in memory",
+    chipMemory: "Activations and the key–value cache still need memory. Changing a hardwired weight would require a circuit change.",
+    mainTour: "Product tour",
     atlasTitle: "Inside the system",
     opening: "We design software and hardware for teams bringing AI into their everyday operations.",
     start: "Explore TETRAPOD",
@@ -55,6 +60,11 @@ export const site = {
   },
   ko: {
     atlas: "구조와 작동 원리",
+    chipTour: "칩 내부 3D로 보기",
+    chipLink: "칩 내부 3D",
+    chipExample: "메모리에 남는 데이터",
+    chipMemory: "입력에 따라 달라지는 활성값과 키·값 캐시(KV 캐시)에는 여전히 메모리가 필요합니다. 회로에 새긴 가중치를 바꾸려면 회로 자체를 바꿔야 합니다.",
+    mainTour: "제품 투어",
     atlasTitle: "구조와 작동 원리",
     opening: "기업이 업무에 AI를 도입할 때 필요한 소프트웨어와 서버를 설계합니다.",
     start: "TETRAPOD 둘러보기",
@@ -113,6 +123,7 @@ export const angles = [
   { name: "studio", en: "Studio", ko: "전체 모습" },
   { name: "installed", en: "In place", ko: "설치 예시" },
   { name: "detail", en: "Close-up", ko: "세부 모습" },
+  { name: "exploded", en: "Inside the card", ko: "카드 내부" },
 ];
 export const srcFor = (product: Product, i: number) =>
   "/photography/" + product.asset + "-" + angles[i].name + ".webp";
