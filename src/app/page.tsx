@@ -1,5 +1,5 @@
-import { Expedition } from "@/ui/Expedition";
+import { Landing } from "@/ui/Landing";
 
 export default function Page() {
-  return <Expedition />;
+  return <Landing />;
 }

@@ -122,7 +122,7 @@ export function Hero({ lang, paused }: { lang: Locale; paused: boolean }) {
       <h1><span className="sr-only">TETRAPOD. </span>{content.opening}</h1>
       <div className="kinetic relative overflow-hidden">
         <canvas className="absolute inset-0 size-full" ref={canvas} aria-hidden="true" />
-        {fallback && <Image fill unoptimized className="object-cover" alt="" src="/photography/mini-detail.webp" />}
+        {fallback && <Image fill unoptimized className="object-cover" alt="" src="/photography/server-detail.webp" />}
       </div>
       <Registration><a className="eyeline" href="#approach">{content.start}</a></Registration>
       <div className="boot fixed inset-0 grid place-items-center" aria-hidden={loaded === 100} role="status">
