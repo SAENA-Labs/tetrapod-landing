@@ -9,36 +9,46 @@ export const axes = [
   new T.Vector3(0, -1 / 3, -2 * Math.SQRT2 / 3),
 ];
 
-const castingRadius = .431;
-const taper = .077;
-const hardness = 18;
+// Rounds the four-way crotch without swelling the legs into spheres.
+// Radius falls almost linearly from the shoulder to the bearing surface.
+const cast = { radius: .554, taper: .252, length: 1.123, roll: .026, blend: 15 };
+const hub = { radius: .846, taper: .19, length: .992, roll: .033, blend: 10 };
+type Profile = typeof cast;
+const soften = .016;
 
 // Smooth union of four tapered radial profiles. The analytic gradient
 // stays continuous where the four separate surface charts meet.
-function shell(p: T.Vector3, gradient: T.Vector3) {
+function shell(p: T.Vector3, gradient: T.Vector3, profile: Profile) {
   let mass = 0;
   const length2 = p.lengthSq();
   gradient.setScalar(0);
   for (const direction of axes) {
     const h = Math.max(0, direction.dot(p));
     const radial = Math.sqrt(Math.max(.000001, length2 - h * h));
-    const distance = radial - castingRadius + taper * h * h;
-    const weight = Math.exp(-hardness * distance);
+    const axial = Math.sqrt(h * h + soften);
+    const distance = radial - profile.radius + profile.taper * axial;
+    const weight = Math.exp(-profile.blend * distance);
     mass += weight;
     gradient.addScaledVector(p, weight / radial);
-    gradient.addScaledVector(direction, weight * h * (2 * taper - 1 / radial));
+    gradient.addScaledVector(direction, weight * h * (profile.taper / axial - 1 / radial));
   }
-  return -Math.log(mass) / hardness;
+  return mass;
 }
 
 /**
  * Build a single reusable casting for the opening shot. Each meridian
  * starts on the bisector with the closest other arm, follows the implicit
- * surface and turns through a small radiused lip into a blind socket.
+ * surface and rounds over into a broad, solid, planar foot.
  */
-export function castingGeometry(compact: boolean) {
-  const radialSegments = compact ? 36 : 60;
-  const rows = compact ? 9 : 13;
+export function castingGeometry(compact: boolean, centreOnly = false) {
+  const profile = centreOnly ? hub : cast;
+  const { radius, taper, length, roll } = profile;
+  const end = Math.sqrt(length * length + soften);
+  const lipAngle = Math.atan(taper * length / end);
+  const outer = radius - taper * end - roll * Math.cos(lipAngle);
+  const depth = length - roll * Math.sin(lipAngle);
+  const radialSegments = compact ? 30 : 48;
+  const rows = compact ? 8 : 12;
   const xyz: number[] = [], normals: number[] = [], colours: number[] = [], triangles: number[] = [];
   const p = new T.Vector3();
   const grad = new T.Vector3();
@@ -69,37 +79,22 @@ export function castingGeometry(compact: boolean) {
 
       for (let j = 0; j <= rows; j++) {
         const t = (j / rows) ** 1.32;
-        let low = .24, high = .67;
-        for (let k = 0; k < 17; k++) {
+        let low = radius * .39, high = radius * 1.49;
+        for (let k = 0; k < 14; k++) {
           const r = (low + high) / 2;
-          const h = lerp(bisector * r, 1, t);
+          const h = lerp(bisector * r, length, t);
           p.copy(direction).multiplyScalar(h).addScaledVector(radial, r);
-          if (shell(p, grad) > 0) high = r;
+          if (shell(p, grad, profile) < 1) high = r;
           else low = r;
         }
         vertex(.73 + .27 * smooth(.37, .81, p.length()));
       }
 
-      const bevel = .027;
-      const first = Math.atan(2 * taper);
-      const outer = castingRadius - taper - bevel * Math.cos(first);
-      const depth = 1 - bevel * Math.sin(first);
-      const top = depth + bevel;
-      for (let j = 1; j <= 5; j++) {
-        const a = lerp(first, Math.PI / 2, j / 5);
-        section(outer + bevel * Math.cos(a), depth + bevel * Math.sin(a), Math.cos(a), Math.sin(a));
-      }
-      section(.245, top, 0, 1);
-      section(.131, top, 0, 1);
       for (let j = 1; j <= 4; j++) {
-        const a = j * Math.PI / 8;
-        section(.131 - .013 * Math.sin(a), top - .013 * (1 - Math.cos(a)),
-          -Math.sin(a), Math.cos(a), 1 - j * .067);
+        const a = lerp(lipAngle, Math.PI / 2, j / 4);
+        section(outer + roll * Math.cos(a), depth + roll * Math.sin(a), Math.cos(a), Math.sin(a));
       }
-      section(.118, .952, -1, 0, .36);
-      section(.118, .86, -1, 0, .115);
-      section(.111, .851, -.4, .9, .065);
-      section(0, .851, 0, 1, .04);
+      section(0, depth + roll, 0, 1);
     }
     const stride = (xyz.length / 3 - start) / radialSegments;
     for (let i = 0; i < radialSegments; i++) {

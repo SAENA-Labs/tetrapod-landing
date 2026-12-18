@@ -1,48 +1,6 @@
 import * as T from "three";
-import { MarchingCubes } from "three/examples/jsm/objects/MarchingCubes.js";
+import { axes as directions, castingGeometry } from "./casting";
 import { alloy, attach, disc, glow, hoop, lamp, node, repeat, tau } from "./kit";
-
-// The four rays meet at the tetrahedral angle. Three feet share the same plane.
-const directions = [
-  new T.Vector3(0, 1, 0),
-  new T.Vector3(-Math.sqrt(2 / 3), -1 / 3, Math.SQRT2 / 3),
-  new T.Vector3(Math.sqrt(2 / 3), -1 / 3, Math.SQRT2 / 3),
-  new T.Vector3(0, -1 / 3, -2 * Math.SQRT2 / 3),
-];
-
-// Bake a smooth junction once, leaving flat sockets for separate moving sleeves.
-function junction(surface: T.Material) {
-  const n = 56;
-  const extent = 1.42;
-  const cells = new MarchingCubes(n, surface, false, false, 32000);
-  cells.isolation = 0;
-  for (let i = 0; i < cells.field.length; i++) {
-    const x = ((i % n) * 2 / n - 1) * extent;
-    const y = ((Math.floor(i / n) % n) * 2 / n - 1) * extent;
-    const z = (Math.floor(i / (n * n)) * 2 / n - 1) * extent;
-    const r2 = x * x + y * y + z * z;
-    let d = 4;
-    for (const axis of directions) {
-      const h = axis.x * x + axis.y * y + axis.z * z;
-      const radial = Math.sqrt(Math.max(0, r2 - h * h));
-      const a = radial - 0.846 + h * 0.19;
-      const b = h - 1.02;
-      const round = Math.max(0, 0.09 - Math.abs(a - b));
-      const arm = Math.max(-h, a, b) + round * round / 0.36;
-      const blend = Math.max(0, 0.25 - Math.abs(d - arm));
-      d = Math.min(d, arm) - blend * blend;
-    }
-    cells.field[i] = -d;
-  }
-  cells.update();
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute("position", new T.BufferAttribute(cells.positionArray.slice(0, cells.count * 3), 3));
-  geometry.setAttribute("normal", new T.BufferAttribute(cells.normalArray.slice(0, cells.count * 3), 3));
-  geometry.normalizeNormals();
-  geometry.scale(extent, extent, extent);
-  cells.geometry.dispose();
-  return geometry;
-}
 
 function stone(noise: T.Texture) {
   return new T.ShaderMaterial({
@@ -52,8 +10,9 @@ function stone(noise: T.Texture) {
       scan: { value: 0 },
     },
     vertexShader: `
-      varying vec3 vP, vN;
+      varying vec3 vP, vN, vLocal;
       void main() {
+        vLocal = position;
         vP = (modelMatrix * vec4(position, 1.)).xyz;
         vN = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.);
@@ -61,9 +20,9 @@ function stone(noise: T.Texture) {
     fragmentShader: `
       uniform sampler2D grit;
       uniform float energy, scan;
-      varying vec3 vP, vN;
+      varying vec3 vP, vN, vLocal;
       void main() {
-        vec2 uv = vP.xy + vP.z * vec2(.52, -.77);
+        vec2 uv = vLocal.xy + vLocal.z * vec2(.52, -.77);
         vec3 fleck = texture2D(grit, uv * .86).rgb - .5;
         vec3 sand = texture2D(grit, uv * .106).rgb - .5;
         vec3 smoke = texture2D(grit, uv * .021).rgb - .5;
@@ -78,7 +37,7 @@ function stone(noise: T.Texture) {
         float sky = smoothstep(-.12, .8, reflect(-V,N).y);
         vec3 base = mix(vec3(.031,.026,.054), vec3(.35,.34,.48), max(0., .56 + smoke.y*.5 + sand.z*.28 + fleck.x*.38));
         vec3 col = base * (.26 + diffuse * 1.8 + max(0., N.y) * .35 + sky * .34);
-        col *= .57 + .43 * smoothstep(.55, 1.72, length(vP));
+        col *= .57 + .43 * smoothstep(.55, 1.72, length(vLocal));
         col += vec3(.77,.69,1.) * (rim * (.37 + diffuse * .85) + spec * .85 + seam * (.038 + energy * .27));
         col += vec3(.74,.56,1.) * energy * .52;
         vec2 g = abs(fract(uv * 8.) - .5) / max(vec2(.001), fwidth(uv * 8.));
@@ -105,7 +64,7 @@ export function createTetrapod(noise: T.Texture) {
   const recess = alloy(0x171522);
   const pulse = lamp(0xeee6ff, 2.3);
   const iris = lamp(0xa974ff, 2.2);
-  const core = attach(root, new T.Mesh(junction(body), body));
+  const core = attach(root, new T.Mesh(castingGeometry(false, true), body));
   const aura = glow(root, [0, .3, .2], 6, 5, 0xb399ff, .08);
   const first = sleeve(1.045, 1.71);
   const last = sleeve(1.738, 2.14);
