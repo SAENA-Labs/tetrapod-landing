@@ -375,6 +375,22 @@ def occlusion(origin, normal, bvh):
     return 1. - .48 * value / len(SAMPLES)
 
 
+# A low sun through the west curtain wall. A disk of BVH queries gives soft
+# penumbrae. Vertex color carries only this diffuse term, leaving the moving
+# camera and view-dependent highlights to the Three.js environment.
+SUN = [V((-.938,.209+u*.014,-.276+w*.014)).normalized() for u,_,w in SAMPLES]
+
+
+def sunset(origin, normal, bvh):
+    cosine = max(0., normal.dot(SUN[0]))
+    if cosine == 0.:
+        return (.895,.932,.968)
+    start = origin + .0032*normal
+    visible = sum(bvh.ray_cast(start,ray,23.)[3] is None for ray in SUN)
+    light = visible / len(SUN) * min(1., cosine*3.9)
+    return (.895+.278*light,.932+.141*light,.968+.018*light)
+
+
 def native(p):
     x,y,z = p
     return (x,-z,y)
@@ -400,8 +416,13 @@ def commit(bvh, slot, b):
         # The BVH, room and staff share one coordinate frame before pivots move.
         normals = np.empty(len(b.pts)*3,dtype=np.float32)
         geo.vertices.foreach_get("normal",normals)
+        sun = bpy.context.scene.name == 'office'
         for i,(u,v,w) in enumerate(normals.reshape((-1,3))):
-            colors[i,:3] *= occlusion(b.pts[i],V((u,w,-v)),bvh)
+            normal = V((u,w,-v))
+            colors[i,:3] *= occlusion(b.pts[i],normal,bvh)
+            if sun:
+                colors[i,:3] *= sunset(b.pts[i],normal,bvh)
+    np.clip(colors,0.,1.,out=colors)
     attrs.data.foreach_set("color_srgb",colors.ravel())
     geo.materials.append(material(key))
     obj = bpy.data.objects.new(name,geo)
