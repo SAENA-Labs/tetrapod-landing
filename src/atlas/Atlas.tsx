@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import { useId, useRef, useState } from "react";
-import { flows, illustrations, products, sections, specs, type Section } from "./copy";
+import { chipSections, flows, illustrations, products, sections, specs, type Section } from "./copy";
 import Figure, { type Lang } from "./Figure";
 import Silicon from "./Silicon";
+import ChipTour from "./ChipTour";
 import s from "./Atlas.module.css";
 
 type Props = { lang: Lang; index: number };
@@ -148,9 +149,12 @@ function Flow({ index, lang, go }: Props & { go: Navigate }) {
 function Reader({ index, lang }: Props) {
   const ko = lang==="ko";
   const product = products[index];
-  const tabs: Section[] = index===3 ? ["parts", "silicon", "layers", "flow"]
+  const tabs: Section[] = index===3 ? ["zoom", "parts", "silicon", "layers", "flow"]
     : index===2 ? ["parts", "layers", "flow"] : ["flow"];
   const [active, setActive] = useState<Section>(tabs[0]);
+  // The close-up and the binary adder are two views of the same input.
+  const [x, setX] = useState(5);
+  const labels = index===3 ? chipSections : sections;
   const scroller = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Partial<Record<Section, HTMLButtonElement | null>>>({});
   const uid = useId();
@@ -163,7 +167,7 @@ function Reader({ index, lang }: Props) {
   };
 
   return (
-    <div ref={scroller} lang={lang} className={s.atlas}>
+    <div ref={scroller} lang={lang} className={s.atlas} data-chip={index===3} data-zoom={active==="zoom"}>
       <div className={s.reader}>
         <header className={s.header}>
           <div className={s.identity}>
@@ -185,7 +189,7 @@ function Reader({ index, lang }: Props) {
               {tabs.map(tab =>
                 <button key={tab} ref={el => { tabRefs.current[tab] = el; }} type="button" role="tab"
                   id={uid+tab} aria-controls={uid+"pane-"+tab} aria-selected={active===tab}
-                  tabIndex={active===tab ? 0 : -1} onClick={() => go(tab)}>{sections[tab][lang]}</button>)}
+                  tabIndex={active===tab ? 0 : -1} onClick={() => go(tab)}>{labels[tab][lang]}</button>)}
             </div>
           ) : <span className={s.code}>{product[lang]}  /  {sections.flow[lang]}</span>}
         </header>
@@ -195,8 +199,9 @@ function Reader({ index, lang }: Props) {
             aria-labelledby={hardware ? uid+tab : undefined}
             aria-label={hardware ? undefined : sections.flow[lang]}>
             {active===tab && (
-              tab==="parts" ? <Hardware index={index} lang={lang} go={go} />
-                : tab==="silicon" ? <Silicon lang={lang} />
+              tab==="zoom" ? <ChipTour lang={lang} x={x} setX={setX} inspect={()=>go("silicon",true)} />
+                : tab==="parts" ? <Hardware index={index} lang={lang} go={go} />
+                : tab==="silicon" ? <Silicon lang={lang} x={x} setX={setX} />
                 : tab==="flow" ? <Flow index={index} lang={lang} go={go} />
                 : <Diagram index={index} lang={lang} mode="layers" />
             )}

@@ -46,9 +46,10 @@ function BinarySum({ x, lang }: { x: number; lang: Lang }) {
   );
 }
 
-export default function Silicon({ lang }: { lang: Lang }) {
+export default function Silicon({ lang, x, setX }: {
+  lang: Lang; x: number; setX: (value: number) => void;
+}) {
   const ko = lang === "ko";
-  const [x, setX] = useState(5);
   const [selection, setSelection] = useState(1);
   const cell = illustrations.cmos[lang];
   // The two's column receives x₁ and x₀. The units column adds zero,

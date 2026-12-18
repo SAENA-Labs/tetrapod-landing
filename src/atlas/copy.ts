@@ -1,10 +1,18 @@
-export type Section = "parts" | "silicon" | "layers" | "flow";
+export type Section = "zoom" | "parts" | "silicon" | "layers" | "flow";
 
 export const sections = {
+  zoom: { en: "3D chip tour", ko: "칩 3D 투어" },
   parts: { en: "Hardware", ko: "하드웨어" },
   silicon: { en: "Inside the chip", ko: "칩 내부" },
   layers: { en: "Exploded view", ko: "분해도" },
   flow: { en: "Data flow", ko: "흐름도" },
+};
+export const chipSections = {
+  zoom: { en: "3D tour", ko: "3D 투어" },
+  parts: { en: "Anatomy", ko: "카드 구조" },
+  silicon: { en: "Silicon", ko: "칩 연산" },
+  layers: { en: "Layers", ko: "분해도" },
+  flow: { en: "Flow", ko: "흐름도" },
 };
 export const products = [
   { id: "erp", name: "ERP Connector", en: "Read-only review", ko: "ERP 기록 조회" },
@@ -51,8 +59,8 @@ export const illustrations = {
       title: "Fanless PCIe card",
       label: "A long expansion card with gold PCIe contacts, a vented mounting bracket and a single inference die inside a package beneath parallel cooling fins.",
       caption: "This concept separates the package for inspection. A single silicon die sits between the package substrate and the metal lid.",
-      headline: "A fanless card for an inference chip",
-      body: "GPU AC explores a PCIe expansion card that fits a server like a GPU. The dedicated inference chip inside is a separate research proposal.",
+      headline: "Model weights in the chip’s wiring",
+      body: "GPUs normally fetch model weights from VRAM, often high-bandwidth memory (HBM). The proposed GPU AC chip would implement selected weights in gates and metal wiring. Its PCIe board would still need memory for activations and the key–value cache.",
       parts: [
         ["PCIe board", "The gold contacts connect the board to the server. Traces carry signals between the connector and the package. Nearby power components condition the supply for the chip."],
         ["Inference package", "The lower substrate connects the die’s fine contacts to wider connections on the board. The lid above it spreads heat from the die toward the cooler."],
@@ -66,8 +74,8 @@ export const illustrations = {
       title: "냉각팬이 없는 PCIe 카드",
       label: "금색 PCIe 접점과 통풍구가 있는 확장 카드입니다. 길게 뻗은 방열핀 아래로 칩 패키지와 그 안의 실리콘 다이가 보입니다.",
       caption: "칩 패키지를 분리하면 아래쪽 기판과 위쪽 금속 덮개 사이에 실리콘 다이가 보입니다.",
-      headline: "서버에 꽂아 쓰는 AI 추론 가속 카드",
-      body: "GPU AC는 GPU처럼 서버의 PCIe 슬롯에 장착하는 카드로 구상했습니다. 전용 추론 칩에 모델의 일부 가중치를 회로로 구현하는 방법을 연구합니다.",
+      headline: "모델 가중치를 실리콘 회로로 구현하는 카드",
+      body: "일반적인 GPU는 고대역폭 메모리(HBM) 같은 그래픽 메모리(VRAM)에서 가중치를 읽습니다. GPU AC는 일부 가중치를 논리 게이트와 금속 배선으로 구현하는 PCIe 카드 설계안입니다. 활성값과 키·값 캐시(KV 캐시)를 저장할 메모리는 여전히 필요합니다.",
       parts: [
         ["PCIe 보드", "금색 접점이 카드를 서버에 연결합니다. 보드의 배선이 커넥터와 패키지 사이에서 신호를 전달하고, 주변 전원부가 칩에 필요한 전압을 공급합니다."],
         ["추론 칩 패키지", "아래쪽 기판은 다이의 미세한 접점을 보드의 넓은 접점과 연결합니다. 위쪽 금속 덮개는 다이에서 나온 열을 넓게 퍼뜨려 방열판으로 전달합니다."],

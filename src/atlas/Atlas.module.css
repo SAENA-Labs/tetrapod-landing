@@ -316,3 +316,51 @@
   .panel:not([hidden]) { animation: enter .32s ease-out; }
   @keyframes enter { from { transform: translateY(7px); opacity: .55; } to { transform: translateY(0); opacity: 1; } }
 }
+
+/* The chip camera has its own scroll container. Keep the tab row and the
+   native dialog close control outside the moving scene. */
+.atlas[data-zoom="true"] { overflow: hidden; background: #08080c; }
+.atlas[data-zoom="true"] .reader {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  padding: 0;
+}
+.atlas[data-zoom="true"] .header {
+  position: relative;
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(154px, calc(132px + env(safe-area-inset-right)));
+  background: #09090f;
+}
+.atlas[data-zoom="true"] .panel {
+  min-height: 0;
+  min-width: 0;
+  padding-top: 0;
+  animation: none;
+}
+.atlas[data-chip="true"] .tabs {
+  display: flex;
+  flex-wrap: nowrap;
+}
+@media (max-width: 850px) {
+  .atlas[data-zoom="true"] .header { padding-right: max(var(--gutter), env(safe-area-inset-right)); }
+  .atlas[data-chip="true"] .tabs { gap: 7px; }
+}
+@media (max-width: 365px) {
+  .atlas[data-chip="true"] .tabs button { font-size: 12px; }
+}
+@media (max-height: 530px) and (min-aspect-ratio: 1.2) {
+  .atlas[data-zoom="true"] .header {
+    min-height: 74px;
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 133px 8px max(16px, env(safe-area-inset-left));
+    gap: 20px;
+  }
+  .atlas[data-zoom="true"] .identity { width: auto; min-height: 0; }
+  .atlas[data-zoom="true"] .identity > span { display: none; }
+  .atlas[data-zoom="true"] .header h2 { font-size: 20px; white-space: nowrap; margin: 0; }
+  .atlas[data-zoom="true"] .tabs { width: auto; gap: clamp(6px,2vw,17px); }
+  .atlas[data-zoom="true"] .tabs button { font-size: 12px; }
+}
