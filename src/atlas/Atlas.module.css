@@ -1,9 +1,9 @@
 .atlas {
   --atlas-mono: "SFMono-Regular", Consolas, "Liberation Mono", Paperlogy, monospace;
   --edge-color: #d3c6ee36;
-  --lavender: #d1b6ff;
+  --lavender: #c5a2ff;
   --dimmed: #bdb8ce;
-  --field: #0e0c17;
+  --field: #100e19;
   --gutter: clamp(20px, 4.4vw, 85px);
   --header: max(90px, calc(70px + env(safe-area-inset-top)));
   background: var(--field);
@@ -304,7 +304,7 @@
   .workbench { padding: 15px; }
 }
 @media (max-width: 365px) {
-  .tabs { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .tabs { gap: 10px; }
   .tabs button { min-height: 37px; }
   .identity { width: calc(100% - 116px); }
   .switches button { padding-inline: 12px; }
@@ -363,4 +363,51 @@
   .atlas[data-zoom="true"] .header h2 { font-size: 20px; white-space: nowrap; margin: 0; }
   .atlas[data-zoom="true"] .tabs { width: auto; gap: clamp(6px,2vw,17px); }
   .atlas[data-zoom="true"] .tabs button { font-size: 12px; }
+}
+
+/* All product instruments share a horizontal keyboard-accessible tab rail. */
+.atlas .tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-padding-inline: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lavender) transparent;
+  overscroll-behavior-inline: contain;
+  justify-content: flex-start;
+  gap: clamp(14px,1.72vw,32px);
+}
+.atlas .tabs button:focus-visible { outline-offset: -3px; }
+.atlas :is(.tabs,.probes) button { gap: .6em; }
+.atlas :is(.tabs,.probes) button::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+.atlas :is(.tabs,.probes) button:is([aria-selected="true"],[aria-pressed="true"])::before {
+  background: currentColor;
+  box-shadow: 0 0 9px #b483ff66;
+}
+.parts [data-current="true"] { box-shadow: inset 2px 0 var(--lavender); background: #c5a2ff08; }
+.parts button, .parts .body { padding-inline-end: 10px; }
+.parts button > span:first-child { padding-inline-start: 7px; }
+.atlas :is(.jump,.switches button) {
+  background: transparent;
+  border: 1px solid var(--edge-color);
+  border-radius: 2px;
+  color: var(--lavender);
+}
+.atlas :is(.jump,.switches button):hover { background: #c5a2ff18; border-color: var(--lavender); }
+@media (max-width: 850px) {
+  .atlas .tabs, .atlas[data-chip="true"] .tabs { gap: 18px; }
+  .atlas .tabs button { min-height: 42px; }
+  .atlas .tabs button:not([aria-selected="true"])::before { display: none; }
+}
+@media (max-height: 530px) and (min-aspect-ratio: 1.2) {
+  .atlas[data-zoom="true"] .tabs { flex: 1; min-width: 0; gap: 12px; }
 }

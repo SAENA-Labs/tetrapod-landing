@@ -1,13 +1,13 @@
 .figure { margin: 0; min-width: 0; }
 .plate {
-  color-scheme: light;
-  --ink: #292139;
-  --accent: #6d28d9;
+  color-scheme: dark;
+  --ink: #f5f2ff;
+  --accent: #c5a2ff;
   color: var(--ink);
-  background: radial-gradient(ellipse at 48% 40%, #faf8ff, #efe8fd 67%, #e3d8f7);
+  background: #151220;
   position: relative;
   padding: 0 clamp(12px, 1.35vw, 25px);
-  border: 1px solid #fcfaff;
+  border: 1px solid #d3c6ee36;
   isolation: isolate;
   overflow: hidden;
 }
@@ -15,7 +15,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(#6c56a72b .68px, transparent .85px);
+  background-image: radial-gradient(#ddccff28 .68px, transparent .85px);
   background-size: 17px 17px;
   mask-image: linear-gradient(transparent, black 28%, black 65%, transparent 92%);
   z-index: -1;
@@ -85,7 +85,7 @@
 .figure .plate button:is(:hover,[aria-pressed="true"]) {
   color: var(--accent);
   text-shadow: none;
-  background: #6d28d90e;
+  background: #c5a2ff12;
 }
 .figure .plate button[aria-pressed="true"] {
   font-weight: 700;
@@ -93,7 +93,7 @@
 }
 .controls {
   min-height: 54px;
-  border-top: 1px solid #37265b38;
+  border-top: 1px solid #d3c6ee36;
   font-size: 13px;
 }
 .controls output { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; color: var(--accent); }
@@ -137,7 +137,7 @@
 .art [data-finish="gold"] { --face: #e3bb85; --bottom: #794a2e; --rim: #885f47; }
 .art [data-finish="glass"] { --face: #a791c4; --bottom: #463956; --rim: #5d497c; }
 .art [data-finish="violet"] { --face: #a78dff; --bottom: #41188e; --rim: #5222c3; }
-.art [data-halo] { fill: #423050; opacity: .42; filter: blur(13px); transform: translateY(5px); }
+.art [data-halo] { fill: #010108; opacity: .42; filter: blur(13px); transform: translateY(5px); }
 .art [data-led] { fill: #d5abff; filter: drop-shadow(0 0 2.4px #b776ff); }
 .art [data-trace] { color: #b89e7d; }
 .art [data-trace="signal"] { color: #dcb3ff; }
@@ -161,7 +161,7 @@
 .art [data-active] :global(.iso-shade) { fill: color-mix(in srgb, var(--bottom), #6d28d9 50%); }
 .art [data-active] :global(.iso-shade)[data-shade="2"],
 .art [data-active] :global(.iso-shade)[data-shade="3"] { fill: color-mix(in srgb, var(--face), #743cde 54%); }
-.art [data-active] :global(.iso-edge) { stroke: #7f46d7; stroke-width: 1; }
+.art [data-active] :global(.iso-edge) { stroke: #d5baff; stroke-width: 1; }
 
 .plate [data-path] { --signal: #675f70; --signal-rim: #494459; }
 .plate[data-bit="0"] :is([data-path="p"],[data-path="out"]),

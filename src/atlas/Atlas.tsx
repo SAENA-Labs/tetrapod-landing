@@ -1,14 +1,25 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { chipSections, flows, illustrations, products, sections, specs, type Section } from "./copy";
 import Figure, { type Lang } from "./Figure";
 import Silicon from "./Silicon";
 import ChipTour from "./ChipTour";
+import ERP from "./plates/ERP";
+import AX from "./plates/AX";
+import Industries from "./plates/Industries";
+import Inference from "./plates/Inference";
+import Board from "./plates/Board";
 import s from "./Atlas.module.css";
 
-type Props = { lang: Lang; index: number };
+type Props = { lang: Lang; index: number; initial?: Section };
+const views: Section[][] = [
+  ["erp", "industries", "flow"],
+  ["ax", "inference", "flow"],
+  ["parts", "inference", "layers", "flow"],
+  ["zoom", "board", "parts", "silicon", "layers", "flow"],
+];
 type Navigate = (next: Section, focus?: boolean) => void;
 
 function Hardware({ lang, index, go }: Props & { go: Navigate }) {
@@ -146,19 +157,26 @@ function Flow({ index, lang, go }: Props & { go: Navigate }) {
   );
 }
 
-function Reader({ index, lang }: Props) {
+function Reader({ index, lang, initial }: Props) {
   const ko = lang==="ko";
   const product = products[index];
-  const tabs: Section[] = index===3 ? ["zoom", "parts", "silicon", "layers", "flow"]
-    : index===2 ? ["parts", "layers", "flow"] : ["flow"];
-  const [active, setActive] = useState<Section>(tabs[0]);
+  const tabs = views[index];
+  const [active, setActive] = useState<Section>(initial && tabs.includes(initial) ? initial : tabs[0]);
   // The close-up and the binary adder are two views of the same input.
   const [x, setX] = useState(5);
-  const labels = index===3 ? chipSections : sections;
+  const labels = index===3 ? { ...sections, ...chipSections } : sections;
   const scroller = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Partial<Record<Section, HTMLButtonElement | null>>>({});
   const uid = useId();
-  const hardware = tabs.length>1;
+  useEffect(() => {
+    const tab = tabRefs.current[active];
+    const rail = tab?.parentElement;
+    if (!tab || !rail) return;
+    const bounds = rail.getBoundingClientRect();
+    const item = tab.getBoundingClientRect();
+    if (item.left < bounds.left) rail.scrollLeft += item.left-bounds.left-8;
+    else if (item.right > bounds.right) rail.scrollLeft += item.right-bounds.right+8;
+  }, [active, lang]);
 
   const go: Navigate = (next, focus = false) => {
     setActive(next);
@@ -174,8 +192,7 @@ function Reader({ index, lang }: Props) {
             <span className={s.code}>TETRAPOD  /  0{index+1}</span>
             <h2>{product.name}</h2>
           </div>
-          {hardware ? (
-            <div className={s.tabs} role="tablist" aria-label={ko ? "상세 보기" : "Detail views"}
+          <div className={s.tabs} role="tablist" aria-label={ko ? "상세 보기" : "Detail views"}
               onKeyDown={e => {
                 const current = tabs.indexOf(active);
                 const next = e.key==="ArrowRight" ? (current+1) % tabs.length
@@ -190,16 +207,18 @@ function Reader({ index, lang }: Props) {
                 <button key={tab} ref={el => { tabRefs.current[tab] = el; }} type="button" role="tab"
                   id={uid+tab} aria-controls={uid+"pane-"+tab} aria-selected={active===tab}
                   tabIndex={active===tab ? 0 : -1} onClick={() => go(tab)}>{labels[tab][lang]}</button>)}
-            </div>
-          ) : <span className={s.code}>{product[lang]}  /  {sections.flow[lang]}</span>}
+          </div>
         </header>
         {tabs.map(tab => (
           <section key={tab} id={uid+"pane-"+tab} className={s.panel}
-            hidden={tab!==active} role={hardware ? "tabpanel" : undefined}
-            aria-labelledby={hardware ? uid+tab : undefined}
-            aria-label={hardware ? undefined : sections.flow[lang]}>
+            hidden={tab!==active} role="tabpanel" aria-labelledby={uid+tab}>
             {active===tab && (
-              tab==="zoom" ? <ChipTour lang={lang} x={x} setX={setX} inspect={()=>go("silicon",true)} />
+              tab==="erp" ? <ERP lang={lang} />
+                : tab==="industries" ? <Industries lang={lang} />
+                : tab==="ax" ? <AX lang={lang} />
+                : tab==="inference" ? <Inference lang={lang} embedded />
+                : tab==="board" ? <Board lang={lang} />
+                : tab==="zoom" ? <ChipTour lang={lang} x={x} setX={setX} inspect={()=>go("silicon",true)} />
                 : tab==="parts" ? <Hardware index={index} lang={lang} go={go} />
                 : tab==="silicon" ? <Silicon lang={lang} x={x} setX={setX} />
                 : tab==="flow" ? <Flow index={index} lang={lang} go={go} />
@@ -212,6 +231,6 @@ function Reader({ index, lang }: Props) {
   );
 }
 
-export default function Atlas({ lang, index }: Props) {
-  return <Reader key={index} lang={lang} index={index} />;
+export default function Atlas({ lang, index, initial }: Props) {
+  return <Reader key={index + (initial ?? "")} lang={lang} index={index} initial={initial} />;
 }

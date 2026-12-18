@@ -1,6 +1,11 @@
-export type Section = "zoom" | "parts" | "silicon" | "layers" | "flow";
+export type Section = "erp" | "industries" | "ax" | "inference" | "board" | "zoom" | "parts" | "silicon" | "layers" | "flow";
 
 export const sections = {
+  erp: { en: "Record matching", ko: "기록 대조" },
+  industries: { en: "Industries", ko: "산업별 사례" },
+  ax: { en: "Evidence", ko: "근거 추적" },
+  inference: { en: "Local inference", ko: "사내 추론" },
+  board: { en: "Board", ko: "보드 연구" },
   zoom: { en: "3D chip tour", ko: "칩 3D 투어" },
   parts: { en: "Hardware", ko: "하드웨어" },
   silicon: { en: "Inside the chip", ko: "칩 내부" },
