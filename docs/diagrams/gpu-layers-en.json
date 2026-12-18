@@ -1,0 +1,352 @@
+{
+  "type": "exploded",
+  "lang": "en",
+  "title": "Inside the inference card",
+  "subtitle": "A fanless PCIe shape for the fixed-weight accelerator study.",
+  "caption": "The diagram illustrates design intent. The chip layout and cooling approach are research questions.",
+  "eyebrow": "TETRAPOD   /   GPU AC",
+  "motion": "reveal",
+  "skin": "dark",
+  "fonts": "system",
+  "size": "auto",
+  "watermark": true,
+  "parts": [
+    {
+      "label": "PCIe board",
+      "sub": "Power · host signals",
+      "w": 300,
+      "d": 120,
+      "t": 6,
+      "r": 4,
+      "items": [
+        {
+          "box": [
+            0.03,
+            0.08,
+            0.97,
+            0.91
+          ],
+          "shape": "ring",
+          "tone": "dark"
+        },
+        {
+          "shape": "panel",
+          "box": [
+            0.1,
+            0.88,
+            0.82,
+            0.99
+          ],
+          "tone": "dark",
+          "repeat": [
+            32,
+            1
+          ],
+          "fill": 0.63
+        },
+        {
+          "shape": "panel",
+          "box": [
+            0.29,
+            0.13,
+            0.71,
+            0.24
+          ],
+          "tone": "mid",
+          "repeat": [
+            10,
+            1
+          ],
+          "fill": 0.63
+        },
+        {
+          "box": [
+            0.07,
+            0.13,
+            0.27,
+            0.77
+          ],
+          "h": 4,
+          "tone": "dark",
+          "r": 1,
+          "repeat": [
+            3,
+            4
+          ],
+          "fill": 0.78
+        },
+        {
+          "box": [
+            0.744,
+            0.12,
+            0.923,
+            0.74
+          ],
+          "h": 4,
+          "tone": "dark",
+          "r": 1,
+          "repeat": [
+            2,
+            3
+          ],
+          "fill": 0.77
+        },
+        {
+          "box": [
+            0.36,
+            0.26,
+            0.64,
+            0.79
+          ],
+          "h": 2,
+          "tone": "mid",
+          "r": 2,
+          "items": [
+            {
+              "shape": "panel",
+              "box": [
+                0.02,
+                0.02,
+                0.98,
+                0.98
+              ],
+              "tone": "dark",
+              "repeat": [
+                10,
+                6
+              ],
+              "fill": 0.63
+            }
+          ]
+        },
+        {
+          "box": [
+            0.964,
+            0.06,
+            0.999,
+            0.95
+          ],
+          "h": 15,
+          "tone": "mid",
+          "r": 2
+        }
+      ],
+      "side": [
+        {
+          "shape": "panel",
+          "box": [
+            0.16,
+            0.1,
+            0.9,
+            0.91
+          ],
+          "tone": "dark",
+          "repeat": [
+            29,
+            1
+          ],
+          "fill": 0.63,
+          "face": "left"
+        }
+      ]
+    },
+    {
+      "label": "Package",
+      "sub": "Board interface",
+      "w": 106,
+      "d": 83,
+      "t": 8,
+      "r": 4,
+      "items": [
+        {
+          "shape": "panel",
+          "box": [
+            0.06,
+            0.08,
+            0.94,
+            0.92
+          ],
+          "tone": "dark",
+          "repeat": [
+            11,
+            8
+          ],
+          "fill": 0.63
+        },
+        {
+          "shape": "ring",
+          "box": [
+            0.13,
+            0.12,
+            0.87,
+            0.88
+          ],
+          "tone": "dark"
+        }
+      ]
+    },
+    {
+      "label": "Inference die",
+      "sub": "Fixed-weight paths",
+      "w": 81,
+      "d": 63,
+      "t": 3,
+      "r": 4,
+      "focal": true,
+      "items": [
+        {
+          "box": [
+            0.05,
+            0.05,
+            0.95,
+            0.95
+          ],
+          "h": 5,
+          "tone": "dark",
+          "r": 3,
+          "items": [
+            {
+              "box": [
+                0.03,
+                0.04,
+                0.97,
+                0.96
+              ],
+              "shape": "ring",
+              "tone": "light"
+            },
+            {
+              "shape": "panel",
+              "box": [
+                0.08,
+                0.08,
+                0.42,
+                0.65
+              ],
+              "tone": "mid",
+              "repeat": [
+                4,
+                5
+              ],
+              "fill": 0.63
+            },
+            {
+              "shape": "panel",
+              "box": [
+                0.58,
+                0.08,
+                0.92,
+                0.65
+              ],
+              "tone": "mid",
+              "repeat": [
+                4,
+                5
+              ],
+              "fill": 0.63
+            },
+            {
+              "box": [
+                0.46,
+                0.1,
+                0.54,
+                0.9
+              ],
+              "tone": "accent"
+            },
+            {
+              "box": [
+                0.08,
+                0.73,
+                0.42,
+                0.9
+              ],
+              "tone": "accent"
+            },
+            {
+              "box": [
+                0.58,
+                0.73,
+                0.92,
+                0.9
+              ],
+              "tone": "accent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Heat spreader",
+      "sub": "Moves heat to fins",
+      "w": 198,
+      "d": 89,
+      "t": 6,
+      "r": 4,
+      "items": [
+        {
+          "shape": "ring",
+          "box": [
+            0.025,
+            0.06,
+            0.975,
+            0.94
+          ],
+          "tone": "dark"
+        },
+        {
+          "shape": "lines",
+          "box": [
+            0.18,
+            0.35,
+            0.82,
+            0.65
+          ],
+          "n": 6,
+          "tone": "dark"
+        }
+      ]
+    },
+    {
+      "label": "Passive heatsink",
+      "sub": "Fins · no fan",
+      "w": 284,
+      "d": 108,
+      "t": 6,
+      "r": 4,
+      "items": [
+        {
+          "box": [
+            0.02,
+            0.035,
+            0.983,
+            0.965
+          ],
+          "h": 18,
+          "tone": "dark",
+          "r": 0.3,
+          "repeat": [
+            1,
+            13
+          ],
+          "fill": 0.52
+        }
+      ],
+      "side": [
+        {
+          "shape": "lines",
+          "box": [
+            0.07,
+            0.13,
+            0.93,
+            0.87
+          ],
+          "n": 16,
+          "tone": "dark",
+          "dir": "v",
+          "face": "right"
+        }
+      ]
+    }
+  ]
+}
