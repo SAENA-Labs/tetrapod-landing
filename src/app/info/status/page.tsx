@@ -1,12 +1,14 @@
+import { metadataFor } from "@/search/metadata";
 import type { Metadata } from "next";
 import { contact } from "@/ui/company";
 import BrowserCheck from "./BrowserCheck";
 import s from "./Status.module.css";
 
-export const metadata: Metadata = {
-  title: "Service Status — TETRAPOD",
-  description: "See what TETRAPOD publishes about service availability and check browser support for 3D tours and pilot briefs on your device.",
-};
+export const metadata: Metadata = metadataFor(
+  "/info/status",
+  "Service Status — TETRAPOD",
+  "See what TETRAPOD publishes about service availability and check browser support for 3D tours and pilot briefs on your device.",
+);
 
 function Signal() {
   return (

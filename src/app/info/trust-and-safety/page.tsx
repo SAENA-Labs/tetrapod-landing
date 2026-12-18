@@ -1,13 +1,15 @@
+import { metadataFor } from "@/search/metadata";
 import type { Metadata } from "next";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { company, contact } from "@/ui/company";
 import s from "./Trust.module.css";
 
-export const metadata: Metadata = {
-  title: "Trust & Safety — TETRAPOD",
-  description: "See how the TETRAPOD website handles prompts and pilot briefs, where a person reviews AI drafts, and how to tell Saena Labs about a concern.",
-};
+export const metadata: Metadata = metadataFor(
+  "/info/trust-and-safety",
+  "Trust & Safety — TETRAPOD",
+  "See how the TETRAPOD website handles prompts and pilot briefs, where a person reviews AI drafts, and how to tell Saena Labs about a concern.",
+);
 
 type Topic = {
   id: string;

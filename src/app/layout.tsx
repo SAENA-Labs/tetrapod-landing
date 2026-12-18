@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { company } from "@/ui/company";
+import { headers } from "next/headers";
+import Script from "next/script";
+import { origin } from "@/search/paths";
 import "@/fonts.css";
 import "ldrs/react/Bouncy.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TETRAPOD — Enterprise AI by " + company.en.name,
-  description:
-    "Explore TETRAPOD, from ERP connections and AI workflows to local language models and GPU infrastructure.",
+  metadataBase: new URL(origin),
+  applicationName: "TETRAPOD",
+  publisher: "Saena Labs Inc.",
+  robots: { index: true, follow: true, googleBot: { "max-image-preview": "large" } },
 };
 
 export const viewport: Viewport = {
@@ -16,10 +19,17 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const request = await headers();
+  const lang = request.get("x-page-language") === "ko" ? "ko" : "en";
   return (
-    <html lang="en" data-scroll-behavior="smooth">
-      <body>{children}</body>
+    <html lang={lang} data-scroll-behavior="smooth">
+      <body>
+        {process.env.NODE_ENV === "production" && (
+          <Script src="/interaction-guard.js" nonce={request.get("x-page-nonce") ?? undefined} strategy="beforeInteractive" />
+        )}
+        {children}
+      </body>
     </html>
   );
 }
