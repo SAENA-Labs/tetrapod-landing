@@ -1,80 +1,137 @@
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef } from "react";
 import { site } from "./content";
 import type { Locale } from "./catalog";
 
-const art = [
-  <g key="board" stroke="#16121e" strokeWidth="3" strokeLinejoin="round">
-    <path fill="#ad99ff" d="M13 11H87V82H49L43 89H13Z" />
-    <path fill="#171420" d="M28 26H72V69H28Z" />
-    <path stroke="#b19bff" strokeWidth="7" d="M50 34V48L36 57M50 48L64 57" />
-    <path d="M34 18V27M44 18V27M54 18V27M64 18V27M35 69V77M45 69V77M55 69V77M65 69V77M20 32H28M20 45H28M20 58H28M72 32H81M72 45H81M72 58H81" />
-  </g>,
-  <g key="orbit">
-    <circle fill="#fcbe56" cx="49" cy="49" r="32" />
-    <path fill="none" stroke="#281934" strokeWidth="4" d="M20 34C27 40 30 36 39 36S47 43 53 43S64 38 80 51M18 48Q30 40 42 50T78 62" />
-    <path fill="none" stroke="#c4a4ff" strokeWidth="7" d="M26 32C-30 10 46 96 88 78Q98 74 80 55" />
-    <path fill="#fb826d" d="M80 6L83 16L93 20L83 24L80 34L76 24L66 20L76 16Z" />
-  </g>,
-  <g key="pod">
-    <path fill="#6d28d9" d="M35 8H65L60 43L94 55L77 84L50 61L23 84L6 55L40 43Z" />
-    <path fill="#aa8bea" d="M50 46L35 9L40 43L6 55Z" />
-    <path fill="#1d152e" d="M50 61L60 92H40Z" />
-  </g>,
-  <g key="document" stroke="#23132c" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
-    <path fill="#fff2d6" d="M22 8H58L78 31V90H22Z" />
-    <path fill="#ea91f3" d="M58 8V31H78" />
-    <path d="M34 28H47M34 40H65M34 52H65M34 64H50" />
-    <circle cx="70" cy="75" r="17" fill="#8af1cf" />
-    <path d="M62 74L68 81L78 68" fill="none" />
-  </g>,
-  <g key="spark" fill="#ffa9d1">
-    <path d="M41 6H59L56 36L78 14L90 28L63 44L94 41V59L63 56L89 75L76 88L56 63L59 94H41L44 63L22 88L10 74L37 56L6 59V41L37 44L11 26L23 14L44 36Z" />
-    <circle cx="50" cy="50" r="8" fill="#18141d" />
-  </g>,
-  <g key="array" stroke="#120e22" strokeWidth="3" strokeLinejoin="round">
-    <path fill="#9ab3ff" d="M7 60L50 39L93 60V70L50 92L7 70Z" />
-    <path fill="#ffbabb" d="M7 44L50 23L93 44V54L50 76L7 54Z" />
-    <path fill="#c6f881" d="M7 28L50 7L93 28V38L50 60L7 38Z" />
-    <path d="M7 28L50 50L93 28M50 50V60M50 66V76M50 82V92" fill="none" />
-  </g>,
-];
+const TAU = Math.PI * 2;
+const SAMPLES = 216;
+const RINGS = 80;
 
-const spots = [
-  [9, 34, 10, -28], [21, 78, 8, 32], [82, 20, 9, 16], [90, 63, 10, -16],
-  [55, 88, 6, 27], [36, 12, 8, -8], [72, 77, 6, 14], [7, 88, 5, -9],
-  [95, 40, 5, -20], [60, 18, 5, 20], [19, 12, 5, -27], [13, 61, 4, 22],
-];
+// Static directions keep adjacent curves registered as the surface turns.
+const spokes = Array.from({ length: SAMPLES }, (_, i) => {
+  const angle = i * TAU / SAMPLES;
+  return { angle, x: Math.cos(angle), y: Math.sin(angle), axis: 0, depth: 0, twist: 0 };
+});
 
-export function Orbit({ lang, open }: { lang: Locale; open: () => void }) {
+function useHalo(paused: boolean) {
+  const suspend = useRef<(v: boolean) => void>(() => {});
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const surface = canvas.current!;
+    const context = surface.getContext("2d");
+    if (!context) return;
+    const ctx = context;
+    const host = surface.parentElement!.parentElement!;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const directions = spokes.map((p) => ({ ...p }));
+    let width = 0, height = 0, frame = 0, previous = 0, seconds = 0;
+    let aimX = 0, aimY = 0, x = 0, y = 0;
+    let visible = false, suspended = false;
+
+    function size() {
+      width = surface.clientWidth;
+      height = surface.clientHeight;
+      const ratio = Math.min(devicePixelRatio, 1.65, Math.sqrt(2700000 / Math.max(width * height, 1)));
+      surface.width = Math.round(width * ratio);
+      surface.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineJoin = "round";
+      const light = ctx.createLinearGradient(0, 0, width, height * 0.6);
+      light.addColorStop(0, "#5125a9");
+      light.addColorStop(0.19, "#9161fa");
+      light.addColorStop(0.28, "#e8dfff");
+      light.addColorStop(0.43, "#7949e0");
+      light.addColorStop(0.64, "#4612a7");
+      light.addColorStop(0.82, "#a58bff");
+      light.addColorStop(0.92, "#f3edff");
+      light.addColorStop(1, "#512ba7");
+      ctx.strokeStyle = light;
+      resume();
+    }
+    function draw(now: number) {
+      const dt = previous ? Math.min((now - previous) / 1000, 0.06) : 0;
+      previous = now;
+      const still = reduce.matches;
+      if (!still) seconds += dt;
+      const ease = 1 - Math.exp(-dt * 2.3);
+      x = still ? 0 : x + (aimX - x) * ease;
+      y = still ? 0 : y + (aimY - y) * ease;
+      const phase = still ? 0 : seconds * 0.17;
+      const rx = width * 0.47;
+      const ry = height * 0.515;
+      ctx.clearRect(0, 0, width, height);
+
+      // A continuous annulus with four folds. Where neighbouring contours
+      // converge their light accumulates into a single narrow highlight.
+      for (const d of directions) {
+        d.axis = 1 + 0.061 * Math.cos(4 * d.angle - phase) + 0.036 * Math.sin(2 * d.angle + phase * 0.63);
+        d.depth = 0.143 * Math.sin(2 * d.angle - 0.68 * phase + 0.6) + 0.035;
+        d.twist = 0.068 * Math.cos(3 * d.angle + 0.77 * phase);
+      }
+      for (let i = 0; i < RINGS; i++) {
+        const u = i / (RINGS - 1) * 2 - 1;
+        const arc = 1 - u * u;
+        const cx = width * (0.5 + x * (0.018 + 0.012 * u));
+        const cy = height * (0.495 + y * (0.018 - 0.014 * u));
+        ctx.beginPath();
+        for (const d of directions) {
+          const radius = d.axis + u * d.depth + arc * d.twist;
+          ctx.lineTo(cx + d.x * rx * radius, cy + d.y * ry * radius);
+        }
+        ctx.closePath();
+        ctx.lineWidth = width < 650 ? 0.7 : 0.91;
+        ctx.globalAlpha = i === 0 || i === RINGS - 1 ? 0.7 : (0.055 + 0.115 * u * u);
+        ctx.stroke();
+      }
+      if (!still && visible) frame = requestAnimationFrame(draw);
+    }
+    function resume() {
+      cancelAnimationFrame(frame);
+      previous = 0;
+      if (visible && !document.hidden && !suspended) {
+        frame = requestAnimationFrame(draw);
+      }
+    }
+    function pointer(event: PointerEvent) {
+      if (event.pointerType !== "mouse" || reduce.matches) return;
+      const box = host.getBoundingClientRect();
+      aimX = ((event.clientX - box.left) / box.width - 0.5) * 2;
+      aimY = ((event.clientY - box.top) / box.height - 0.5) * 2;
+    }
+    function leave() { aimX = aimY = 0; }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      resume();
+    });
+    const resize = new ResizeObserver(size);
+    suspend.current = (v) => { suspended = v; resume(); };
+    observer.observe(host);
+    resize.observe(surface);
+    host.addEventListener("pointermove", pointer, { passive: true });
+    host.addEventListener("pointerleave", leave);
+    reduce.addEventListener("change", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      resize.disconnect();
+      host.removeEventListener("pointermove", pointer);
+      host.removeEventListener("pointerleave", leave);
+      reduce.removeEventListener("change", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, []);
+  useEffect(() => { suspend.current(paused); }, [paused]);
+  return canvas;
+}
+
+export function Orbit({ lang, open, paused }: { lang: Locale; open: () => void; paused: boolean }) {
   const c = site[lang];
-  const field = useRef<HTMLDivElement>(null);
+  const canvas = useHalo(paused);
   return (
-    <section id="pilot" className="orbit sticky top-0 isolate grid place-items-center overflow-hidden"
-      onPointerMove={(event) => {
-        if (event.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        field.current!.style.translate = (0.5 - event.clientX / innerWidth) * 4 + "vw " +
-          (0.5 - event.clientY / innerHeight) * 3 + "vh";
-      }}>
-      <div ref={field} className="stickers absolute inset-0 pointer-events-none" aria-hidden="true">
-        <svg className="stars absolute inset-0 size-full" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice">
-          {Array.from({ length: 156 }, (_, i) => {
-            const x = 500 + 530 * Math.sin(i * 19.3);
-            const y = 325 + 350 * Math.cos(i * 3.8);
-            return i % 8 ? <circle key={i} cx={x} cy={y} r={i % 3 ? 0.72 : 1.35} /> : (
-              <path key={i} transform={"translate(" + x + " " + y + ")"} d="M0-12Q0 0 9 0Q0 0 0 12Q0 0-9 0Q0 0 0-12" />
-            );
-          })}
-        </svg>
-        {spots.map(([x, y, width, rotate], i) => (
-          <div key={i} className="sticker" style={{
-            left: x + "%", top: y + "%", width: width + "vmax", rotate: rotate + "deg",
-            "--delay": -i * 1.1 + "s", "--speed": 6 + i % 5 + "s",
-          } as CSSProperties}>
-            <svg viewBox="0 0 100 100" overflow="visible">
-              {art[i % art.length]}
-            </svg>
-          </div>
-        ))}
+    <section id="pilot" className="orbit sticky top-0 isolate grid place-items-center overflow-hidden">
+      <div className="halo absolute inset-0 pointer-events-none" aria-hidden="true">
+        <canvas className="size-full" ref={canvas} />
       </div>
       <div className="invitation text-center">
         <p className="eyeline">{c.launch}</p>

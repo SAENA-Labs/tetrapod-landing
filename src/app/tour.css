@@ -4,6 +4,8 @@
   --lift: 1; --aperture: .455; --shift: -22.3%; --raise: 0%; --roll: 0deg; --rim: 48px;
   height: 100svh; color: white;
 }
+.stage[data-status="loading"] canvas { opacity: 0; }
+.stage[data-status="ready"] canvas { opacity: 1; transition: opacity .35s ease; }
 .aperture {
   background: #08070f;
   transform: translate(var(--shift),var(--raise)) scale(var(--aperture)) rotate(var(--roll));

@@ -94,7 +94,7 @@ export function Landing() {
           </div>
         </section>
         <Expedition lang={lang} paused={panel !== null} inspect={show} atlas={(index) => show({ atlas: index })} />
-        <Orbit lang={lang} open={() => show({ brief: 0 })} />
+        <Orbit lang={lang} paused={panel !== null} open={() => show({ brief: 0 })} />
         <Footer lang={lang} show={show} toggle={toggle} />
       </main>
       {panel && <Overlay lang={lang} show={show} panel={panel} toggle={toggle} />}

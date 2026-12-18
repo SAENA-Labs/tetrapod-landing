@@ -146,22 +146,37 @@ a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visi
 .phone-copy { display: none; }
 
 .orbit {
-  height: 100svh; color: white; background: radial-gradient(ellipse at 58% 45%, #1a132c 0, #090811 45%, #05050a 77%);
+  height: 100svh; color: white; background: #05050a;
+  --arrival: var(--orbit, 1);
+  --departure: var(--recede, 0);
 }
-.invitation { position: relative; scale: calc(.84 + var(--orbit,1) * .16 - var(--recede,0) * .14); }
-.invitation h2 { font-size: min(10.3vw, 15svh); line-height: .98; margin: .34em 0 .62em; }
-.invitation .capsule { min-width: 14em; }
-.stickers {
-  transition: translate .8s cubic-bezier(.2,.7,.1,1);
-  scale: calc(2.18 - var(--orbit,1) * 1.18 + var(--recede,0) * .32);
+.halo {
+  background:
+    radial-gradient(ellipse at 88% 76%, #6d28d923, transparent 30%),
+    radial-gradient(ellipse at 16% 21%, #8051da21, transparent 29%),
+    radial-gradient(ellipse 52% 51% at center, #05050a 55%, #17102a 86%, #0a0714 106%, #05050a 135%);
+  transform: scale(calc(1.22 - var(--arrival) * .22 + var(--departure) * .09));
+  opacity: calc(.28 + .72 * var(--arrival) - .4 * var(--departure));
 }
-.stars { fill: white; opacity: .76; filter: drop-shadow(0 0 6px #e5d7ff); }
-.sticker { position: absolute; translate: -50% -50%; }
-.sticker svg {
-  filter: drop-shadow(3px 0 white) drop-shadow(-3px 0 white) drop-shadow(0 3px white) drop-shadow(0 -3px white) drop-shadow(0 0 11px #bda7fc3b);
-  animation: floating var(--speed) ease-in-out var(--delay) infinite alternate;
+.halo canvas {
+  mask-image: radial-gradient(ellipse 48% 49% at 50% 50%, transparent 56%, black 83%);
 }
-@keyframes floating { from { transform: translate(-5%, 13%) rotate(-12deg); } to { transform: translate(10%, -15%) rotate(15deg); } }
+.invitation {
+  position: relative; padding-bottom: 4svh;
+  translate: 0 calc((1 - var(--arrival)) * 5svh - var(--departure) * 5svh);
+  opacity: calc(.42 + var(--arrival) * .58);
+}
+.invitation .eyeline { color: #dbcaf9; }
+.invitation h2 {
+  font-size: min(9.5vw, 13.2svh); line-height: .94;
+  letter-spacing: -.064em; margin: .36em 0 .53em;
+}
+.invitation .capsule {
+  min-width: 13em; min-height: max(var(--key), 46px);
+  box-shadow: 0 0 1.5em #a381ed2b;
+}
+.invitation .capsule:hover { background: #e9ddfc; color: var(--ink); }
+:lang(ko) .invitation h2 { font-size: min(8.2vw, 11.85svh); letter-spacing: -.065em; line-height: 1.14; }
 footer {
   z-index: 2; background: white; color: var(--ink);
   padding-block: 8vw max(30px, 2.7vw, env(safe-area-inset-bottom)); border-radius: 2.8vw 2.8vw 0 0;
@@ -232,10 +247,11 @@ footer {
   .prelude .title { max-width: none; line-height: 1; }
   .phone-copy { display: block; font-size: 4.6vw; margin-top: 14vw; }
   .phone-copy p + p { margin-top: .85em; }
-  .invitation h2 { font-size: 14.35vw; }
+  .invitation h2 { font-size: min(13.6vw, 12svh); margin: .48em 0 .76em; }
+  :lang(ko) .invitation h2 { font-size: min(11.3vw, 11.1svh); }
+  .halo { inset: 5svh -5vw; }
+  .halo canvas { mask-image: radial-gradient(ellipse 48% 50% at center, transparent 62%, black 86%); }
   .invitation .eyeline { font-size: 11px; }
-  .sticker { max-width: 19vw; }
-  .sticker:nth-child(2), .sticker:nth-child(5), .sticker:nth-child(10), .sticker:nth-child(13) { display: none; }
   footer { padding-top: 14vw; min-height: 84svh; border-radius: 7vw 7vw 0 0; }
   .footer-grid { grid-template-columns: 1fr 1fr; gap: 13vw 5vw; }
   .footer-grid > div:first-child { grid-column: 1 / -1; }
