@@ -8,8 +8,8 @@ coordinates (+Y up and +Z facing the street). The mesh writer converts to
 Blender's Z up, then glTF export restores the original frame of reference.
 
 The elevation is built from real setbacks, slab edges, mullions, railings,
-soffits, lighting, and bridges. Variations in office occupancy live in a
-single deterministic texture atlas packed into both output files.
+soffits, lighting, and bridges. A 4×4 office atlas at the back of each suite is packed into both output
+files. The viewer adds glass reflections, foreground desks and planting.
 """
 from __future__ import annotations
 
@@ -18,124 +18,18 @@ from collections import defaultdict
 from math import cos, sin, pi, tau
 from pathlib import Path
 import random
-import struct
-import tempfile
-import zlib
 
 import bpy
 from mathutils import Vector
 
 
-def destination():
+def inputs():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("work/campus"))
+    parser.add_argument("--suites", type=Path, default=Path(__file__).with_name("suites.jpg"))
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
-    return args.out.resolve()
-
-
-def channel(value):
-    return min(255, max(0, round(value)))
-
-
-def fade(a, b, ratio):
-    return tuple(channel(u + ratio*(v-u)) for u, v in zip(a, b))
-
-
-def window_texture():
-    """64 occupied, dark, or shaded office bays under one sheet of glass.
-
-    Vertically arranged zones reserve palettes for the curtain wall, lamps
-    behind cold glass, bronze breezeway, and a warmly lit lobby.
-    """
-    tile = 128
-    width = tile*8
-    rows = [bytearray(width*3) for _ in range(width)]
-    rng = random.Random(4173)
-    palettes = [
-        ((53, 74, 105), (105, 135, 167), (209, 224, 253)),
-        ((61, 84, 114), (114, 145, 178), (214, 239, 255)),
-        ((48, 67, 91), (99, 124, 147), (248, 237, 195)),
-        ((42, 57, 82), (81, 104, 136), (166, 198, 252)),
-        ((63, 69, 83), (149, 148, 153), (255, 228, 192)),
-        ((52, 43, 52), (111, 83, 75), (252, 182, 119)),
-        ((74, 54, 51), (173, 119, 84), (255, 222, 170)),
-        ((91, 64, 51), (187, 121, 75), (255, 229, 181)),
-    ]
-    for r, (dark, mid, light) in enumerate(palettes):
-        for c in range(8):
-            def rect(x, y, w, h, rgb):
-                x0, x1 = max(0, int(x)), min(tile, int(x+w))
-                if x1 <= x0:
-                    return
-                start = (tile*c+x0)*3
-                fill = bytes(rgb)*(x1-x0)
-                for v in range(max(0, int(y)), min(tile, int(y+h))):
-                    rows[r*tile+v][start:start+len(fill)] = fill
-
-            tint = rng.uniform(.16, .6)
-            room = fade(dark, mid, tint)
-            for i in range(tile):
-                intensity = max(0, 1 - abs(i-64)/64)
-                color = fade(room, mid, intensity**.4)
-                if i < 29:
-                    color = fade(room, mid, i/29*.52)
-                elif i > 92:
-                    color = fade(room, dark, .24)
-                rect(0, i, 128, 1, color)
-            # Views into a second space, partially occluded columns.
-            if c != 7:
-                for _ in range(3):
-                    x, w = rng.randrange(-15, 120), rng.randrange(13, 52)
-                    gloss = fade(room, light, rng.uniform(.07, .38))
-                    rect(x, 30, w, 63, gloss)
-                    rect(x, 30, w, 3, fade(room, dark, .4))
-                    rect(x+w, 29, 3, 65, room)
-            rect(0, 88, 128, 4, fade(dark, mid, .25))
-            if c in (0, 1, 6):
-                rect((9, 35, 0, 0, 0, 0, 94)[c], 0, 14, 117, fade(room, dark, .61))
-            # Recessed luminous ceiling strips and their reflected edge.
-            for y in [16, 27] if c not in (4, 5) else [24]:
-                start = rng.randrange(-14, 38)
-                w = rng.randrange(25, 126)
-                rect(start, y-4, w, 9, fade(room, light, .26))
-                rect(start, y-1, w, 3, fade(mid, light, .56 if r < 4 else .97))
-            # Worktops, monitors, and raised task chairs at varied depths.
-            for j in range(rng.randint(1, 3)):
-                x, y = rng.randrange(-14, 119), rng.randrange(67, 85)
-                rect(x-4, y, 48, 3, dark)
-                rect(x+1, y, 2, 20, dark)
-                rect(x+13, y-10, 3, 12, room)
-                rect(x+5, y-14, 17, 9, fade(dark, (16, 18, 25), .3))
-                rect(x+25, y-4, 12, 16, fade(mid, dark, .77))
-            if c in (2, 3, 5):
-                # Roller glare control and the narrow bottom weight.
-                drop = rng.choice([30, 47, 80, 108])
-                rect(0, 0, 128, drop, fade(mid, light, .11))
-                for y in range(2, drop-2, 4):
-                    rect(0, y, 128, 1, fade(mid, dark, .06))
-                rect(0, drop, 128, 2, dark)
-            # Perimeter seals and slight blue edge tint.
-            seam = fade(dark, (21, 24, 31), .34)
-            rect(0, 0, 2, 128, seam)
-            rect(125, 0, 3, 128, seam)
-            rect(0, 0, 128, 3, seam)
-            rect(0, 123, 128, 5, seam)
-
-    def chunk(tag, data):
-        return struct.pack('>I', len(data))+tag+data+struct.pack('>I', zlib.crc32(tag+data))
-
-    bits = b''.join(bytes([0])+row for row in rows)
-    payload = (bytes.fromhex('89504e470d0a1a0a')
-               +chunk(b'IHDR', struct.pack('>IIBBBBB', width, width, 8, 2, 0, 0, 0))
-               +chunk(b'IDAT', zlib.compress(bits, 8))+chunk(b'IEND', b''))
-    with tempfile.TemporaryDirectory() as directory:
-        source = Path(directory)/'InteriorBays.png'
-        source.write_bytes(payload)
-        image = bpy.data.images.load(str(source))
-        image.pack()
-        image.filepath = '//InteriorBays.png'
-    return image
+    return args.out.resolve(), args.suites.resolve()
 
 
 def rgb(hex_color):
@@ -155,6 +49,9 @@ def material(name, color, metal, rough, intensity=0., texture=None, halo=None):
     shade.inputs['Base Color'].default_value = rgb(color)
     shade.inputs['Metallic'].default_value = metal
     shade.inputs['Roughness'].default_value = rough
+    if name in ('AtriumGlass', 'GuardGlass', 'LobbyGlass'):
+        shade.inputs['Alpha'].default_value = .18
+        mat.surface_render_method = 'DITHERED'
     if intensity:
         shade.inputs['Emission Color'].default_value = rgb(halo or color)
         shade.inputs['Emission Strength'].default_value = intensity
@@ -170,10 +67,15 @@ def material(name, color, metal, rough, intensity=0., texture=None, halo=None):
 
 def materials(image):
     return {
-        'glaze': material('CampusGlass', '89A4BE', .54, .18, .36, image),
-        'office': material('CampusGlassLit', 'A49C90', .38, .22, .74, image),
-        'hall': material('AtriumGlass', 'B78155', .34, .25, .54, image),
-        'foyer': material('LobbyGlass', 'CA9763', .27, .21, .62, image),
+        'glaze': material('CampusGlass', '89A4BE', .14, .18, .22, image),
+        'office': material('CampusGlassLit', 'A49C90', .12, .22, .56, image),
+        'suite': material('SuiteDepth', 'C6AB87', .015, .72, .62, image),
+        'hall': material('AtriumGlass', '948B7B', .34, .25),
+        'foyer': material('LobbyGlass', '9D8B7D', .27, .21),
+        'rail': material('GuardGlass', '92A8BA', .17, .1),
+        'roof': material('RoofPavers', '84838B', .08, .76),
+        'wall': material('LobbyMarble', 'A88C71', .04, .34),
+        'cove': material('OpalCove', 'FFBE78', .01, .54, 2.28),
         'black': material('SatinBlack', '20232B', .42, .37),
         'shade': material('ShadowGap', '131623', .15, .76),
         'plinth': material('Bluestone', '4A4D58', .12, .66),
@@ -186,10 +88,6 @@ def materials(image):
         'line': material('AccentRibbon', 'FFBA78', .14, .28, 1.55),
         'low': material('AccentWash', 'EFA365', .04, .47, .64),
         'core': material('OfficeGlow', 'FFE8C5', .04, .39, 1.85),
-        'tree': material('StreetBark', '403B39', .05, .88),
-        'leaf': material('Broadleaf', '3D5948', .04, .74),
-        'tip': material('BroadleafTip', '67734A', .04, .7),
-        'bush': material('BroadleafDark', '233D37', .05, .78),
     }
 
 
@@ -226,9 +124,9 @@ def box(mat, x, y, z, w, h, d, visible='bfudrl'):
 
 def glass(mat, row, x, y, z, w, h, direction='f', column=None):
     """Render the open face of one curtain-wall unit with an inset UV."""
-    i = rng.randrange(8) if column is None else column
-    left, right = (i+.017)/8, (i+.983)/8
-    bottom, top = 1-(row+.983)/8, 1-(row+.017)/8
+    i = rng.randrange(4) if column is None else column
+    left, right = (i+.03)/4, (i+.97)/4
+    bottom, top = 1-(row%4+.96)/4, 1-(row%4+.04)/4
     dx, dz = {'f':(1,0), 'b':(-1,0), 'r':(0,-1), 'l':(0,1)}[direction]
     points = [(x+sx*w*dx/2, y+sy*h/2, z+sx*w*dz/2) for sx, sy in ((-1,-1),(1,-1),(1,1),(-1,1))]
     batches[mat].add(points, [(0,1,2,3)], [(left,bottom), (right,bottom), (right,top), (left,top)])
@@ -240,31 +138,6 @@ def column(mat, x, y, z, radius, height, sections=8):
     faces = [(j,j+sections,sections+(j+1)%sections,(j+1)%sections) for j in range(sections)]
     faces.append(tuple(reversed(range(sections, sections*2))))
     batches[mat].add(points, faces)
-
-
-def foliage(mat, x, y, z, w, h, d):
-    n = 7
-    points = [(x, y-h, z), (x, y+h, z)]
-    for k, band in enumerate((-.36, .37)):
-        for j in range(n):
-            ang = (j+k*.5)*tau/n
-            a, b = rng.uniform(.72, 1.12), rng.uniform(-.16, .16)
-            points.append((x+w*cos(ang)*a, y+h*(band+b), z+d*sin(ang)*a))
-    faces = []
-    for j in range(n):
-        a, b = j+2, (j+1)%n+2
-        faces.extend(((0,a,b), (a,a+n,b), (b,a+n,b+n), (1,b+n,a+n)))
-    batches[mat].add(points, faces)
-
-
-def planting(x, y, z, height=2.1):
-    column('tree', x, y, z, height*.024, height*.71, 6)
-    for i in range(6):
-        angle = i*tau/5
-        r = height*.177 if i < 5 else 0
-        foliage(('bush','leaf','leaf','bush','leaf','tip')[i], x+r*cos(angle),
-                y+height*(.78 if i==5 else rng.uniform(.47, .69)), z+r*sin(angle),
-                height*.19, height*.24, height*.19)
 
 
 BASE, DELTA, LEVELS = 11.2, 4.1, 27
@@ -326,9 +199,6 @@ def bridge_garden(level, deck):
         box('bronze',x,deck+.36,11.93,2.89,.72,1.68)
         box('black',x,deck+.727,11.93,2.81,.02,1.62,'u')
         box('gold',x,deck+.67,12.795,2.87,.024,.03,'f')
-        planting(x+.2*side,deck+.69,11.85,2.37 if level!=24 else 3.62)
-        for j in range(7):
-            foliage('tip' if j%3==1 else 'leaf',x-1.2+.4*j,deck+.77,12.36,.42,.27,.4)
         box('core',x+.8*side,deck+.74,12.6,.18,.014,.13,'u')
         if level == ENTRY:
             seat(side*4.46,deck,11.04)
@@ -346,6 +216,19 @@ def atrium():
     for level in range(LEVELS):
         y = BASE+level*DELTA
         special = level == ENTRY
+        # The low-iron outer skin and the occupied wall are separated
+        # by a full room. Desks and seats sit in this volume in Three.
+        box('plinth',0,y-.112,6.41,19.2,.22,5.88,'u')
+        box('soffit',0,y+3.677,6.42,19.2,.19,5.86,'d')
+        for i in range(4):
+            glass('suite', rng.randrange(4), (i-1.5)*4.8, y+1.81, 3.54, 4.8, 3.66)
+        for side in (-1,1):
+            box('wall',9.56*side,y+1.84,6.4,.083,3.72,5.82,'rl')
+            box('bronze',4.8*side,y+1.84,3.71,.24,3.72,.39,'frl')
+            box('cove',4.85*side,y+3.527,5.74,8.32,.037,.078,'fd')
+            for i in (1.65, 6.74):
+                box('black',i*side,y+3.29,7.28,.079,.072,3.34,'frld')
+                box('core',i*side,y+3.243,7.28,.066,.024,3.34,'frld')
         if level in (20,25,26):
             # Height extends across the roof gardens.
             for j in range(6):
@@ -390,6 +273,7 @@ def atrium():
             box('black',0,y+height,edge-.19,18.93,.053,.086)
             box('trim',0,y+height+.03,edge-.19,18.93,.011,.097,'uf')
             box('bronze',0,y+.127,edge-.19,18.91,.135,.155)
+            glass('rail',0,0,y+(height+.16)*.5,edge-.19,18.85,height-.16)
             for i in range(-6,7):
                 if special and abs(i)<2:
                     continue
@@ -415,7 +299,39 @@ def atrium():
 
 def crown():
     box('black', 0,ROOF+.14,0,44.38,.64,28.42)
-    box('trim', 0,ROOF+.515,0,44.63,.11,28.7)
+    box('roof', 0,ROOF+.515,0,44.63,.11,28.7)
+    deck = ROOF+.57
+    for sign in (-1,1):
+        # Parapet, metal cap and inner safety rail.
+        for mat,h,w in [('plinth',.53,.34),('gold',.052,.386)]:
+            y = deck+h/2+(0 if mat=='plinth' else .53)
+            box(mat,sign*22.09,y,0,w,h,28.55)
+            box(mat,0,y,sign*14.086,43.92,h,w)
+        box('trim',21.49*sign,deck+1.03,0,.041,.056,27.32)
+        box('trim',0,deck+1.03,13.65*sign,43,.056,.041)
+        for j in range(-10,11):
+            column('black',2.14*j,deck,sign*13.65,.038,1.03)
+        for j in range(-5,6):
+            column('black',21.49*sign,deck,2.48*j,.038,1.03)
+        for z in (-11.98,11.98):
+            x = sign * 20.53
+            box('black',x,deck+.252,z,.65,.504,.67)
+            column('trim',x,deck+.504,z,.046,2.68,12)
+            column('line',x,deck+3.184,z,.063,.153)
+            box('trim',x,deck+1.72,z,.66,.064,.1)
+        for p in range(3):
+            x = sign*(16.29+.26*p)
+            box('trim',x,deck+.29,-.04,.149,.155,11.74)
+            box('trim',sign*(8.46+.13*p),deck+.29,5.74+.267*p,15.79+.26*p,.155,.149)
+            box('trim',sign*(16.27+.26*p),deck+.29,5.77+.13*p,.151,.156,.22+.27*p)
+        for p in range(-2,3):
+            box('black',sign*16.57,deck+.144,p*2.51,1.05,.28,.169)
+    box('black',0,deck+.961,4.75,1.43,1.93,.138)
+    box('trim',.517,deck+.913,4.838,.051,.293,.057)
+    box('cove',0,deck+2.13,4.84,.849,.089,.153)
+    for j in range(-2,3):
+        box('plinth',j*6.7,deck+.046,10.49,.593,.084,.598)
+        column('black',j*6.7,deck+.081,10.49,.173,.12,12)
     box('bronze', 0,ROOF-.694,13.91,19.41,1.31,.51)
     box('gold', 0,ROOF-1.322,14.11,19.36,.11,.22)
     box('line', 0,ROOF-1.5,14.08,18.65,.057,.084)
@@ -429,7 +345,21 @@ def crown():
     for i in (-1,1):
         for j in range(3):
             box('plinth', i*13.67,122.98,-8+3*j,4.39,.98,2.5)
-            column('black', i*13.67,123.47,-8+3*j,1,.024,14)
+            x, z = i*13.67,-8+3*j
+            box('trim',x,123.491,z,4.46,.053,2.58)
+            for offset in (-1,1):
+                cx = x+offset*1.078
+                column('black',cx,123.519,z,.974,.043,32)
+                column('trim',cx,123.562,z,.238,.077,16)
+                for fan in range(9):
+                    a = fan*tau/9
+                    points = [(cx+r*cos(a+b),123.57,z+r*sin(a+b)) for r,b in
+                              ((.17,.1),(.17,.36),(.89,.61),(.9,.41))]
+                    batches['grille'].add(points,[(0,1,2,3)])
+                for ang in (0,pi/2):
+                    box('trim',cx,123.646,z,1.968 if ang else .049,.046,.049 if ang else 1.968)
+            for n in range(4):
+                box('black',x,122.669+.182*n,z+1.256,4.17,.077,.028,'f')
 
 
 def podium():
@@ -472,6 +402,44 @@ def podium():
             box('gold',side*(.155+1.25*j),1.57,13.49,.046,.83,.073)
         box('black',side*2.52,3.34,13.26,5.04,.096,.27)
 
+    # Double-height lobby, back-lit ribs, a marble reception counter and
+    # staggered opal pendants. Through the doors the camera sees 17 m deep.
+    box('wall',0,5.34,-4.82,45,10.05,.46,'f')
+    box('black',0,.468,1.52,9.31,.21,1.86)
+    box('wall',0,.93,1.49,9.54,.89,2.06)
+    box('cove',0,.54,2.529,9.45,.039,.026,'f')
+    box('stone',0,1.4,1.49,9.63,.062,2.12)
+    for i in range(-9,10):
+        x = 2.37*i
+        box('bronze',x,5.26,-4.51,.067,9.79,.17,'frl')
+        box('line',x+.057,5.26,-4.48,.021,9.78,.1,'frl')
+        box('cove',x,10.31,4.13,.081,.069,16.94,'dfrl')
+    for i in range(-3,4):
+        x = i*5.37
+        if i:
+            column('wall',x,.37,6.78,.47,10.02,24)
+            for y in (.39, 9.97):
+                column('gold',x,y,6.78,.489,.3,24)
+        for n in range(3):
+            h = 3.98 + rng.random()*3.24
+            xx, z = x + rng.uniform(-1.24,1.24), 8.5+n*1.14
+            column('black',xx,h,z,.015,10.36-h)
+            column('gold',xx,h-.17,z,.089,.17,16)
+            column('cove',xx,h-.72,z,.083,.55,16)
+    for side in (-1,1):
+        for j in range(6):
+            x = side*(7.33+2.59*j)
+            box('gold',x,3.45,12.99,.056,.067,.05)
+            box('bronze',x,3.45,12.952,2.59,.059,.089,'fud')
+        for j in range(4):
+            x = side*(.17+1.24*j)
+            for y in (1.19,1.96):
+                box('gold',x,y,13.29,.043,.038,.404)
+        for z in (1.5,4.5,7.5):
+            box('black',side*12,.517,z,4.38,.31,1.22)
+            box('soffit',side*12,.758,z,4.5,.27,1.36)
+            box('bronze',side*12,.939,z-.58,4.49,.87,.16)
+
     # Street edge lies exactly at z=20. Keep the central pavement clear.
     box('plinth',0,-.077,0,58,.234,40)
     box('stone',0,.061,0,57.9,.043,39.93)
@@ -487,10 +455,6 @@ def podium():
     for side in (-1,1):
         box('plinth',side*25.19,.463,9.57,3.61,.787,12.9)
         box('black',side*25.19,.867,9.57,3.37,.025,12.65,'u')
-        for i in range(3):
-            planting(side*25.19,.875,5.77+i*4.34,4.65+i*.38)
-        for i in range(12):
-            foliage('leaf' if i%2 else 'bush', side*25.19,1.081,3.81+i,.99,.43,1.19)
         box('low',side*25.19,.822,16.04,3.56,.059,.082,'f')
         for i in range(3):
             seat(side*(13.34+i*3.28),.093,16.56)
@@ -500,11 +464,14 @@ def podium():
             column('core',x,.7,18.47,.124,.055)
 
 
-def realize():
+def realize(suites):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.unit_settings.system = 'METRIC'
-    mats = materials(window_texture())
+    image = bpy.data.images.load(str(suites))
+    image.pack()
+    image.filepath = '//' + suites.name
+    mats = materials(image)
     for key, batch in batches.items():
         name = mats[key].name
         geo = bpy.data.meshes.new(name)
@@ -597,7 +564,7 @@ def presentation(scene):
     links.new(ramp.outputs["Color"], sky.inputs["Color"])
 
 
-def export(out):
+def export(out, suites):
     curtain_wall(-15.8,14,12.4,6)
     curtain_wall( 15.8,14,12.4,6)
     curtain_wall(-22,0,28,12,'l')
@@ -606,7 +573,7 @@ def export(out):
     atrium()
     crown()
     podium()
-    scene = realize()
+    scene = realize(suites)
     bpy.ops.export_scene.gltf(
         filepath=str(out/'tower.glb'), export_format="GLB", export_yup=True,
         export_materials='EXPORT', export_normals=True, export_texcoords=True,
@@ -618,4 +585,4 @@ def export(out):
 
 
 if __name__ == '__main__':
-    export(destination())
+    export(*inputs())
