@@ -1,0 +1,38 @@
+.tetrapod-film {
+  background: #08070f;
+  color: #fbfaff;
+  font-family: "Apfel Grotezk", Paperlogy, sans-serif;
+  text-shadow: 0 2px 12px #08070f80;
+  -webkit-font-smoothing: antialiased;
+}
+.tetrapod-film:lang(ko) { font-family: Paperlogy, sans-serif; word-break: keep-all; }
+.tetrapod-film .film-logo {
+  position: absolute; left: 78px; top: 66px; width: 302px;
+  filter: drop-shadow(0 0 7px #efe8fd88);
+}
+.tetrapod-film .film-author { position: absolute; top: 136px; left: 78px; }
+.tetrapod-film .film-caption { font: 21px monospace, Paperlogy; color: #e3d4fc; }
+.tetrapod-film .film-mission {
+  position: absolute; top: 66px; right: 78px; width: 290px;
+  font-size: 28px; line-height: 1.13; text-align: right;
+}
+.tetrapod-film .film-mission .film-caption { margin-bottom: 22px; }
+.tetrapod-film .film-copy {
+  position: absolute; left: 140px; top: 50%; transform: translateY(-50%); width: 635px;
+}
+.tetrapod-film .film-title {
+  font: 63px/1.06 Michroma, sans-serif;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  margin: 28px 0 32px;
+}
+.tetrapod-film .film-label {
+  position: absolute; left: 78px; bottom: 66px;
+  font: 38px Michroma, sans-serif; letter-spacing: -0.055em;
+}
+.tetrapod-film .film-body { font-size: 32px; line-height: 1.22; width: 546px; text-wrap: pretty; }
+.tetrapod-film:lang(ko) .film-body { font-size: 26px; line-height: 1.55; }
+.tetrapod-film:lang(ko) .film-mission { font-size: 24px; line-height: 1.45; }
+.tetrapod-film .callouts { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tetrapod-film .callouts path { stroke: white; stroke-width: 1.2; fill: none; }
+.tetrapod-film .callouts text { font: 15px "Liberation Mono", Paperlogy, monospace; fill: white; text-transform: uppercase; }
