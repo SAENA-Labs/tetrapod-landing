@@ -1,7 +1,7 @@
 import * as T from "three";
 import { alloy, attach, box, lerp, node, random, repeat, smooth, tau } from "../../world/kit";
 import { type Shot } from "./camera";
-import { sunVector } from "./district";
+import { sunVector } from "./glazing";
 
 // A loft through rounded profiles gives the cabin lining, bezel, two
 // gaskets and the inside edge of the glass actual thickness at grazing
@@ -29,13 +29,45 @@ function shell(parent: T.Group, material: T.Material, steps: [number,number][]) 
   attach(parent,new T.Mesh(geometry,material));
 }
 
+// The cabin is only centimetres away from the lens. Coordinates stay on
+// the moulding as the camera pushes through its double acrylic window.
+function lining(material:T.MeshStandardMaterial, woven=false) {
+  material.customProgramCacheKey = () => woven ? "airliner.fabric" : "airliner.abs";
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = "varying vec3 panel;\n"+shader.vertexShader.replace(
+      "#include <begin_vertex>", "#include <begin_vertex>\npanel=position;");
+    shader.fragmentShader = `
+      varying vec3 panel;
+      float fiber(vec2 v) {
+        vec3 s = fract(v.xyx * vec3(.1031,.103,.0973));
+        s += dot(s,s.yzx+33.33);
+        return fract((s.x+s.y)*s.z);
+      }
+    ` + shader.fragmentShader.replace("#include <color_fragment>", `
+      #include <color_fragment>
+      vec2 cloth = panel.xy*1280.;
+      float threads = sin(cloth.x*3.141593)*cos(cloth.y*3.141593);
+      float grit = fiber(floor(cloth))-.5;
+      float closeUp = 1.-smoothstep(.55,2.2,length(fwidth(cloth)));
+      float textureGain = ${woven ? ".21*threads+.19*grit" : ".086*grit"};
+      vec2 radial = abs(panel.xy)/vec2(.264,.331);
+      float distFromSeal = pow(pow(radial.x,2.74)+pow(radial.y,2.74),.365);
+      float contact = exp(-abs(distFromSeal-1.)*49.);
+      float edge = exp(-abs(distFromSeal-.605)*51.);
+      diffuseColor.rgb *= (1.+closeUp*textureGain)*(.83-.35*contact-.16*edge);
+      diffuseColor.rgb += vec3(.104,.039,.011)*exp(-abs(distFromSeal-.686)*18.);
+    `);
+  };
+  return material;
+}
+
 function cabin(scene: T.Scene) {
   const origin = node(scene,0,0,0);
   const wall = node(origin,0,0,0);
-  const plastic = alloy(0xcbc5bd,.52,.035);
+  const plastic = lining(alloy(0xb9b1a9,.52,.035));
   const chrome = alloy(0x938f93,.27,.71);
   const seal = alloy(0x161728,.36,.13);
-  const fabric = alloy(0x9e9892,.69,.035);
+  const fabric = lining(alloy(0x8e817c,.69,.035),true);
   shell(wall,seal,[[-.006,-.018],[-.005,-.014],[0,-.007],[.001,.004],[.007,.007]]);
   shell(wall,chrome,[[.005,.004],[.007,.011],[.011,.013],[.013,.018],[.015,.02]]);
   shell(wall,plastic,[[.014,.018],[.016,.022],[.019,.026],[.027,.04],[.041,.052],
@@ -43,16 +75,26 @@ function cabin(scene: T.Scene) {
   shell(wall,seal,[[.099,.062],[.111,.062],[.116,.065]]);
   shell(wall,fabric,[[.107,.061],[.112,.068],[.122,.07],[.172,.075],[.374,.078],
     [.529,.052],[1.32,-.037],[4,-.23]]);
-  const shade = node(wall,0,0,-.03);
-  const blind = alloy(0xa69d94,.57,.015);
+  // Recessed outer gasket and drain slot between the pressure panes.
+  shell(wall,chrome,[[-.004,-.03],[-.003,-.028],[-.003,-.024],[.006,-.021]]);
+  shell(wall,seal,[[-.005,-.024],[-.006,-.021],[-.006,-.017]]);
+  box(wall,seal,[.0028,.012,.005],[0,-.221,-.019],.0011);
+  const shade = node(wall,0,0,-.034);
+  const blind = lining(alloy(0xb4a491,.57,.015));
   const lip = alloy(0xf2e8db,.39,.11);
   box(shade,blind,[.427,.533,.011],[0,.26,0],.004);
   box(shade,lip,[.405,.023,.019],[0,.004,.005],.008);
-  box(shade,plastic,[.124,.029,.017],[0,.019,.011],.008);
-  box(shade,seal,[.099,.009,.008],[0,.022,.019],.004);
-  box(shade,lip,[.117,.013,.016],[0,.013,.021],.005);
-  for (let n=0;n<3;n++) {
-    box(shade,lip,[.081-n*.016,.0015,.003],[0,.056+n*.004,.006],.00063);
+  const handle = new T.CatmullRomCurve3([
+    new T.Vector3(-.064,.014,.014),new T.Vector3(-.048,.011,.024),
+    new T.Vector3(0,.009,.033),new T.Vector3(.048,.011,.024),
+    new T.Vector3(.064,.014,.014),
+  ]);
+  const grip = attach(shade,new T.Mesh(new T.TubeGeometry(handle,44,.0068,12),lip));
+  grip.scale.y=.72;
+  const recess = attach(shade,new T.Mesh(new T.SphereGeometry(1,48,20),alloy(0x554a41,.45,.17)),[0,.016,.013]);
+  recess.scale.set(.059,.0089,.005);
+  for(let n=0;n<3;n++) {
+    box(shade,lip,[.034-n*.004,.00093,.0017],[0,.033+.003*n,.006],.00044);
   }
 
   // Thin acrylic catches a soft interior reflection and a little dust.
@@ -73,7 +115,11 @@ function cabin(scene: T.Scene) {
         float edge = pow(min(1.,pow(abs(p.x),2.72)+pow(abs(p.y),2.72)),5.);
         float ghost = .024*pow(max(0.,1.-abs(dot(p,vec2(1.,.49))-.63)),9.);
         float dust = fract(52.982*fract(dot(floor(st*586.),vec2(.06711,.00584))));
-        gl_FragColor = vec4(.64,.73,.91,(.042+.21*edge+ghost+.046*step(.996,dust))*opening);
+        float glint = exp(-pow(abs(length(p+vec2(.006,.025))-.978)*67.,2.));
+        float ghostEdge = pow(edge,.21)*(1.-edge);
+        float mist = .018+.158*edge+ghost+.107*step(.998,dust)+.12*ghostEdge;
+        vec3 color = mix(vec3(.41,.56,.73),vec3(1.15,.63,.31),ghostEdge+glint);
+        gl_FragColor = vec4(color,(mist+.044*glint)*opening);
       }`,
   });
   attach(wall,new T.Mesh(new T.PlaneGeometry(.322,.453),pane),[0,0,-.044]);
@@ -94,7 +140,7 @@ function cabin(scene: T.Scene) {
     wall.rotation.set(-.015*close,(-.084+.018*x)*close,-.035*close);
     shade.position.y = lerp(-.177,.257,progress);
     pane.uniforms.opening.value = close;
-    wall.localToWorld(fill.position.set(-.098,-.199+.32*progress,.236));
+    wall.localToWorld(fill.position.set(-.123,-.216+.339*progress,.186));
     fill.intensity = (.012 + .082*progress)*close;
   };
 }
@@ -135,8 +181,12 @@ function cloudField(scene: T.Scene, texture: T.Texture) {
         float edge = 1.-smoothstep(.405,.5,max(abs(st.x-.5),abs(st.y-.5)));
         float facing = clamp(dot(dir,light),0.,1.);
         float warm = pow(facing,4.);
+        float forwardScatter = pow(facing,24.);
+        float backlit = smoothstep(.075,.45,sampleCloud.a)*(1.-smoothstep(.48,1.,sampleCloud.a));
         vec3 c = sampleCloud.rgb * mix(vec3(.64,.68,.88),vec3(1.24,1.04,.98),warm);
         c += vec3(.36,.178,.068)*warm*st.y + vec3(.074,.058,.078);
+        c += vec3(.484,.218,.073)*backlit*forwardScatter;
+        c *= .838+.211*st.y+.096*forwardScatter;
         gl_FragColor = vec4(c,sampleCloud.a*edge*fade*presence);
       }`,
   });
