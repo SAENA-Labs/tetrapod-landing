@@ -3,7 +3,6 @@ import { attach, lerp, random, smooth, strokes } from "./kit";
 
 const patch = 5.25;
 const floor = -1.1;
-const grid = 154;
 
 function elevationField() {
   const rng = random(7339);
@@ -39,8 +38,8 @@ function elevationField() {
 
 // Reuse the edge vertices of the survey tile so it can become a continuous
 // mountain range. Quadratic spacing gives the foreground the highest density.
-function landscape(height: ReturnType<typeof elevationField>, centre: boolean) {
-  const margin = centre ? 0 : 68;
+function landscape(height: ReturnType<typeof elevationField>, centre: boolean, grid: number) {
+  const margin = centre ? 0 : Math.ceil(grid * .4375);
   const n = grid + 2 * margin;
   const position: number[] = [];
   const faces: number[] = [];
@@ -53,7 +52,9 @@ function landscape(height: ReturnType<typeof elevationField>, centre: boolean) {
   for (let j = 0; j <= n; j++) {
     for (let i = 0; i <= n; i++) {
       const x = coord(i), z = coord(j);
-      position.push(x, height(x, z), z);
+      // The central tile already owns these samples.
+      const hole = !centre && i > margin && i < n-margin && j > margin && j < n-margin;
+      position.push(x,hole ? 0 : height(x,z),z);
       if (j === n || i === n) continue;
       if (!centre && i >= margin && i < n - margin && j >= margin && j < n - margin) continue;
       const k = i + j * (n + 1);
@@ -67,7 +68,7 @@ function landscape(height: ReturnType<typeof elevationField>, centre: boolean) {
   return geometry;
 }
 
-function surveyEdges(height: ReturnType<typeof elevationField>) {
+function surveyEdges(height: ReturnType<typeof elevationField>, grid: number) {
   const rng = random(73);
   const points: number[] = [];
   const faces: number[] = [];
@@ -133,26 +134,33 @@ const fragment = `
     vec3 wire = vec3(.6,.56,.97) * (mask(uv * 1.75) * .42 + mask(uv * 9.) * .18);
     float edge = smoothstep(4.98,5.25,max(abs(rock.x),abs(rock.z)));
     light += scan * (wire + edge * vec3(.52,.45,.78));
-    gl_FragColor = vec4(mix(mist, light, reveal), 1.);
+    gl_FragColor = vec4(mix(mist,light,.57+.43*reveal),reveal);
   }`;
 
-export function createTerrain(noise: T.Texture, fog: T.Color) {
+export function createTerrain(noise: T.Texture, fog: T.Color, compact: boolean) {
+  const grid = compact ? 88 : 128;
   const root = new T.Group();
   const height = elevationField();
   const uniforms = {
     grit: { value: noise }, time: { value: 0 }, scan: { value: 0 },
     lift: { value: 0 }, reveal: { value: 1 }, fogColor: { value: fog },
   };
-  const land = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment, side: T.DoubleSide });
+  const land = new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment, transparent: true, side: T.DoubleSide, forceSinglePass: true });
   const backdrop = new T.ShaderMaterial({
-    uniforms: { ...uniforms, reveal: { value: 0 } },
+    uniforms: { ...uniforms, reveal: { value: 0 } }, transparent: true,
     vertexShader: vertex, fragmentShader: fragment,
   });
-  const tile = landscape(height, true);
+  const tile = landscape(height, true,grid);
   attach(root, new T.Mesh(tile, land));
-  const edge = attach(root, new T.Mesh(surveyEdges(height), land));
-  const range = attach(root, new T.Mesh(landscape(height, false), backdrop));
-  const dots = attach(root, new T.Points(tile, new T.PointsMaterial({
+  const side = new T.ShaderMaterial({ vertexShader:vertex, fragmentShader:fragment, transparent:true, side:T.DoubleSide, forceSinglePass:true });
+  side.uniforms = { ...uniforms, reveal: {value: 1} };
+  const edge = attach(root, new T.Mesh(surveyEdges(height,grid), side));
+  const range = attach(root, new T.Mesh(landscape(height, false,grid), backdrop));
+  // The terrain is indexed. Render each survey point once, independently
+  // of how many adjacent triangles refer to it.
+  const sites = new T.BufferGeometry();
+  sites.setAttribute("position",tile.getAttribute("position"));
+  const dots = attach(root, new T.Points(sites, new T.PointsMaterial({
     size: .031, color: 0xf7f3ff, transparent: true, blending: T.AdditiveBlending, depthWrite: false,
   })));
   const rng = random(1582);
@@ -175,7 +183,8 @@ export function createTerrain(noise: T.Texture, fog: T.Color) {
       range.visible = reveal > 0;
       uniforms.reveal.value = visibility;
       backdrop.uniforms.reveal.value = reveal * visibility;
-      edge.visible = reveal < 1 && scan > .001;
+      side.uniforms.reveal.value = (1 - reveal) * visibility;
+      edge.visible = reveal < 1;
       dots.visible = traces.visible = scan > .001;
       dots.position.y = .025 + scan * .068;
       dots.material.opacity = .74 * scan;

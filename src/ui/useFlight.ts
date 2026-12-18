@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { drawCallouts } from "./Callouts";
-import { clamp, curve, CYCLE, OPEN_OFFSET, position } from "./motion";
+import { clamp, curve, CYCLE, follower, OPEN_OFFSET, position } from "./motion";
 
 type World = ReturnType<typeof import("@/world").createWorld>;
 type Status = "loading" | "ready" | "static";
 
-// Units are fractions of the *measured* sticky viewport. The same coordinate
-// map powers the scroll camera, links in the menu and the layer controls.
-const APPROACH = 2.55;
-const TRAVEL = 1.65;
+// Each unit is a measured sticky viewport. Links, camera, text and aperture
+// all share its origin, including when backtracking or restoring history.
+const APPROACH = 2.04;
+const TRAVEL = 1.83;
 const LENGTH = APPROACH + CYCLE * TRAVEL;
 export const trackHeight = (LENGTH + 1) * 100 + "svh";
 
@@ -18,8 +18,8 @@ export function scrollMotion(): ScrollBehavior {
 
 export function seekChapter(n: number) {
   const rail = document.getElementById("tour");
-  if (!rail) return;
-  const range = rail.offsetHeight - rail.firstElementChild!.clientHeight;
+  if (!rail?.firstElementChild) return;
+  const range = rail.offsetHeight - rail.firstElementChild.clientHeight;
   window.scrollTo({
     top: scrollY + rail.getBoundingClientRect().top + range * (APPROACH + TRAVEL * n) / LENGTH,
     behavior: scrollMotion(),
@@ -30,10 +30,14 @@ export function useFlight(paused: boolean) {
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const frozen = useRef(paused);
+  const wake = useRef<() => void>(() => {});
   const [status, setStatus] = useState<Status>("loading");
   const [view, setView] = useState({ chapter: 0, expanded: false, active: false, entered: false, pins: false });
 
-  useEffect(() => { frozen.current = paused; }, [paused]);
+  useEffect(() => {
+    frozen.current = paused;
+    if (!paused) wake.current();
+  }, [paused]);
 
   useEffect(() => {
     const host = stage.current!;
@@ -41,113 +45,139 @@ export function useFlight(paused: boolean) {
     const surface = canvas.current!;
     const chart = host.querySelector<SVGSVGElement>(".callouts")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    let disposed = false, visible = false, started = false, dirty = true;
+    const cursor = follower(), gazeX = follower(), gazeY = follower();
+    let disposed = false, visible = false, started = false, ready = false;
     let world: World | undefined;
     let width = 1, height = 1, frame = 0, range = 1;
-    let px = 0, py = 0, aimX = 0, aimY = 0, clock = 0, previous = 0;
-    let priorView = "", priorProgress = -1, cursor: number | undefined;
+    let aimX = 0, aimY = 0, clock = 0, previous = 0;
+    let priorView = "", priorProgress = -1, target = 0;
+    let measure = true, dirty = true, snap = true, lastUnit = -Infinity;
+    const css = new Map<string,string>();
 
-    function resize() {
-      width = Math.max(1, host.clientWidth);
-      height = Math.max(1, host.clientHeight);
-      range = Math.max(1, rail.offsetHeight - height);
-      world?.resize(width, height, Math.min(devicePixelRatio, width < 800 ? 1.45 : 1.7));
-      dirty = true;
+    function set(name: string, number: number, suffix = "") {
+      const value = number.toFixed(5) + suffix;
+      if (css.get(name) === value) return;
+      css.set(name,value);
+      host.style.setProperty(name,value);
     }
-
+    function request() {
+      if (!frame && visible && !disposed && !document.hidden && !frozen.current) frame = requestAnimationFrame(tick);
+    }
+    function invalidate() {
+      dirty = true;
+      request();
+    }
+    function scroll() {
+      measure = true;
+      request();
+    }
+    function resize() {
+      width = Math.max(1,host.clientWidth);
+      height = Math.max(1,host.clientHeight);
+      range = Math.max(1,rail.offsetHeight - height);
+      world?.resize(width,height,devicePixelRatio);
+      measure = dirty = true;
+      request();
+    }
     function useStaticView() {
+      if (disposed) return;
       world?.dispose();
       world = undefined;
+      ready = false;
       setStatus("static");
+      invalidate();
     }
-
     function move(event: PointerEvent) {
-      if (!visible || frozen.current || event.pointerType !== "mouse") return;
-      aimX = 2 * event.clientX / width - 1;
-      aimY = 2 * event.clientY / height - 1;
+      if (!visible || frozen.current || reduce.matches || event.pointerType === "touch") return;
+      aimX = clamp(event.clientX / width) * 2 - 1;
+      aimY = clamp(event.clientY / height) * 2 - 1;
     }
+    function leave() { aimX = aimY = 0; }
 
     function tick(now: number) {
-      if (!visible || disposed) return;
-      frame = requestAnimationFrame(tick);
-      const dt = previous ? Math.min((now - previous) / 1000, 0.075) : 0;
+      frame = 0;
+      if (!visible || disposed || frozen.current || document.hidden) return;
+      const dt = previous ? Math.min((now - previous) / 1000,.067) : 0;
       previous = now;
-      if (frozen.current || document.hidden) return;
-      clock += dt;
-      const unit = -rail.getBoundingClientRect().top * LENGTH / range;
-      const reduced = reduce.matches;
-      const still = reduced || !world;
-      const target = clamp((unit - APPROACH) / (CYCLE * TRAVEL)) * CYCLE;
-      cursor = cursor === undefined || still || Math.abs(target - cursor) < 0.0003
-        ? target : cursor + (target - cursor) * (1 - Math.exp(-dt * 10));
-      const state = position(cursor);
+      if (measure) {
+        target = -rail.getBoundingClientRect().top * LENGTH / range;
+        measure = false;
+      }
+      const still = reduce.matches;
+      // The viewport and all its contents move from one damped position.
+      // A long fling gets a quicker response, without intercepting the wheel.
+      const catchUp = curve(.18,1.71,Math.abs(target-cursor.value));
+      const unit = still || snap ? cursor.reset(target) : cursor.follow(target,dt,16 + 8 * catchUp);
+      snap = false;
+      const progress = CYCLE * clamp((unit - APPROACH) / (CYCLE * TRAVEL));
+      const state = position(progress);
       const { chapter, expanded, delta } = state;
-      const progress = still ? chapter + (expanded ? OPEN_OFFSET : 0) : cursor;
-      const intro = still ? 1 : curve(-0.65, 1.2, unit);
-      const zoom = reduced ? Number(unit >= 0.56) : curve(0.02, 1.04, unit);
-      const words = reduced ? 0 : curve(0.88, 1.17, unit) * (1 - curve(1.5, 1.93, unit));
-      const opacity = still ? 1 : state.opacity;
-      const active = opacity > 0.18;
-      const entered = unit >= 1.86;
-      const pins = entered && cursor <= 0.125 && Boolean(world);
-      const viewKey = [chapter, expanded, active, entered, pins].join("/");
+      const fixed = still || (!world && started);
+      const opacity = fixed ? 1 : state.opacity;
+      const active = opacity > .18;
+      const entered = unit >= 1.61;
+      const pins = entered && progress <= .136 && ready;
+      const viewKey = [chapter,expanded,active,entered,pins].join("/");
       if (priorView !== viewKey) {
         priorView = viewKey;
         dirty = true;
-        setView({ chapter, expanded, active, entered, pins });
+        setView({ chapter,expanded,active,entered,pins });
       }
 
-      const scale = width < 741 ? 0.91 : 0.455;
-      const shift = width < 741 ? 0 : -22.3;
-      const raise = width < 741 ? -6 : 0;
-      host.style.setProperty("--aperture", String(scale + zoom * (1 - scale)));
-      host.style.setProperty("--shift", shift * (1 - zoom) + "%");
-      host.style.setProperty("--raise", raise * (1 - zoom) + "%");
-      host.style.setProperty("--roll", (reduced ? 0 : 8.5 * Math.sin(Math.PI * zoom)) + "deg");
-      host.style.setProperty("--rim", (1 - zoom) * 48 + "px");
-      host.style.setProperty("--lift", String(1 - curve(0.03, 0.42, zoom)));
-      host.style.setProperty("--words", String(words));
-      host.style.setProperty("--spread", String(1 + 1.15 * curve(1.34, 1.94, unit)));
-      host.style.setProperty("--copy", String(opacity));
-      host.style.setProperty("--hud", String(curve(1.61, 1.79, unit)));
-      host.style.setProperty("--crop", 24 * (1 - zoom) + "%");
-      host.style.setProperty("--rise", (still ? 0 : (1 - opacity) * Math.sign(-delta) * 19) + "px");
-      host.style.setProperty("--exit", String(curve(4.78, 5, cursor) * 0.9));
-      if (!world || (still && !dirty && priorProgress === progress)) return;
-      priorProgress = progress;
+      if (unit !== lastUnit || dirty) {
+        const small = width < 741;
+        const zoom = still ? Number(unit >= .52) : curve(-.076,1.16,unit);
+        const scale = small ? .91 : .455;
+        set("--aperture",scale + zoom * (1 - scale));
+        set("--shift",(small ? 0 : -22.3) * (1 - zoom),"%");
+        set("--raise",(small ? -6 : 0) * (1 - zoom),"%");
+        set("--roll",still ? 0 : 6.6 * Math.sin(Math.PI * zoom),"deg");
+        set("--rim",(1 - zoom) * 48,"px");
+        set("--lift",1 - curve(.045,.51,zoom));
+        set("--words",still ? 0 : curve(.74,1.13,unit) * (1 - curve(1.32,1.79,unit)));
+        set("--spread",1 + .87 * curve(1.01,1.87,unit));
+        set("--copy",opacity);
+        set("--hud",curve(1.50,1.82,unit));
+        set("--crop",24 * (1 - zoom),"%");
+        set("--rise",fixed ? 0 : (1 - opacity) * Math.sign(-delta) * 15,"px");
+        set("--exit",curve(4.795,5,progress) * .91);
+        lastUnit = unit;
+      }
+      if (!still && (ready || unit !== target)) request();
+      if (!world || !ready) return;
+      const camera = still ? chapter + (expanded ? OPEN_OFFSET : 0) : progress;
+      if (still && !dirty && priorProgress === camera) return;
       dirty = false;
-      px += (aimX - px) * (1 - Math.exp(-dt * 4));
-      py += (aimY - py) * (1 - Math.exp(-dt * 4));
+      priorProgress = camera;
+      if (!still) clock += dt;
       try {
         const anchors = world.render({
-          progress, intro, time: reduced ? 0 : clock,
-          pointerX: reduced ? 0 : px, pointerY: reduced ? 0 : py, reducedMotion: reduced,
+          progress: camera, intro: still ? 1 : curve(-.74,1.87,unit),
+          time: still ? 0 : clock, reducedMotion: still,
+          pointerX: still ? 0 : gazeX.follow(aimX,dt,10),
+          pointerY: still ? 0 : gazeY.follow(aimY,dt,10),
         });
-        // Reuse the world-space arm tips for both the projected leader
-        // lines and the accessible, independently targetable hit areas.
         if (pins) {
-          for (let i = 0; i < 4; i++) {
-            const tip = anchors[i];
-            if (!tip) continue;
-            host.style.setProperty("--pin-" + i + "-x", tip.x * 100 + "%");
-            host.style.setProperty("--pin-" + i + "-y", tip.y * 100 + "%");
-          }
+          anchors.forEach((tip,i) => {
+            set("--pin-" + i + "-x",tip.x * 100,"%");
+            set("--pin-" + i + "-y",tip.y * 100,"%");
+          });
         }
-        const calloutOpacity = chapter
-          ? (still ? Number(expanded) : curve(0.09, 0.195, delta) * (1 - curve(0.28, 0.32, delta)))
-          : curve(1.72, 1.98, unit) * (1 - curve(0.025, 0.155, Math.abs(delta)));
-        drawCallouts(chart, anchors, width, height, chapter, calloutOpacity);
+        const alpha = chapter
+          ? (still ? Number(expanded) : curve(.08,.185,delta) * (1 - curve(.274,.35,delta)))
+          : curve(1.61,1.95,unit) * (1 - curve(.025,.155,Math.abs(delta)));
+        drawCallouts(chart,anchors,width,height,chapter,alpha);
       } catch {
         useStaticView();
       }
     }
-
     function resume() {
       cancelAnimationFrame(frame);
-      previous = 0;
-      cursor = undefined;
-      if (visible) frame = requestAnimationFrame(tick);
+      frame = previous = 0;
+      measure = dirty = true;
+      request();
     }
+    wake.current = resume;
 
     async function initialize() {
       started = true;
@@ -156,48 +186,57 @@ export function useFlight(paused: boolean) {
         if (disposed) return;
         world = createWorld(surface);
         resize();
+        await world.prepare();
+        if (disposed || !world) return;
+        ready = true;
+        invalidate();
         setStatus("ready");
       } catch {
-        if (disposed) return;
         useStaticView();
       }
-      resume();
     }
-
     const proximity = new IntersectionObserver(([entry]) => {
-      if (!started && entry.isIntersecting) {
+      if (entry.isIntersecting && !started) {
         proximity.disconnect();
         void initialize();
       }
-    }, { rootMargin: "1200px 0px" });
+    }, { rootMargin: Math.max(1600,2.5 * innerHeight) + "px 0px" });
     const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
+      snap = true;
       resume();
     });
     const resizeObserver = new ResizeObserver(resize);
-    const invalidate = () => { dirty = true; };
     const mutations = new MutationObserver(invalidate);
-    mutations.observe(chart, { childList: true, subtree: true });
+    mutations.observe(chart,{ childList: true, subtree: true });
     resizeObserver.observe(host);
+    resizeObserver.observe(rail);
+    resizeObserver.observe(document.body);
     proximity.observe(rail);
     visibility.observe(host);
-    reduce.addEventListener("change", invalidate);
-    surface.addEventListener("webglcontextlost", useStaticView);
-    window.addEventListener("pointermove", move, { passive: true });
-
+    reduce.addEventListener("change",resume);
+    surface.addEventListener("webglcontextlost",useStaticView);
+    window.addEventListener("scroll",scroll,{ passive: true });
+    window.addEventListener("pointermove",move,{ passive: true });
+    window.addEventListener("blur",leave);
+    document.addEventListener("visibilitychange",resume);
     return () => {
       disposed = true;
+      wake.current = () => {};
       cancelAnimationFrame(frame);
       proximity.disconnect();
       visibility.disconnect();
       resizeObserver.disconnect();
       mutations.disconnect();
-      reduce.removeEventListener("change", invalidate);
-      surface.removeEventListener("webglcontextlost", useStaticView);
-      window.removeEventListener("pointermove", move);
+      reduce.removeEventListener("change",resume);
+      surface.removeEventListener("webglcontextlost",useStaticView);
+      window.removeEventListener("scroll",scroll);
+      window.removeEventListener("pointermove",move);
+      window.removeEventListener("blur",leave);
+      document.removeEventListener("visibilitychange",resume);
       world?.dispose();
     };
   }, []);
 
-  return { stage, canvas, status, ...view };
+  return { stage,canvas,status,...view };
 }

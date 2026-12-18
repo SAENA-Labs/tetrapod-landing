@@ -33,13 +33,13 @@ const finish = `
   void main() {
     vec2 d = vUv - .5;
     float edge = dot(d, d);
-    vec2 dispersion = d * edge * (.007 + flash * .08);
+    vec2 dispersion = d * edge * (.003 + flash * .046);
     vec3 image = texture2D(negative, vUv).rgb;
     image.r = texture2D(negative, vUv + dispersion).r;
     image.b = texture2D(negative, vUv - dispersion).b;
     vec3 haze = texture2D(veil, vUv).rgb;
     image += .28 * texture2D(halation, vUv).rgb + .62 * haze;
-    image += vec3(.005, .004, .011) + flash * vec3(.38, .32, .52);
+    image += vec3(.005, .004, .011) + flash * vec3(.28, .22, .39);
     image = image / (image + .64);
     image = pow(image, vec3(1.12));
     float vignette = 1. - smoothstep(.05, .55, edge) * .63;
@@ -48,7 +48,7 @@ const finish = `
     gl_FragColor = vec4(image, 1.);
     #include <colorspace_fragment>
     float speckle = fract(52.982 * fract(dot(gl_FragCoord.xy + mod(floor(time * 24.), 2048.), vec2(.06711056,.00583715))));
-    gl_FragColor.rgb += (speckle - .5) * .032;
+    gl_FragColor.rgb += (speckle - .5) * .018;
   }`;
 
 export function createLens(renderer: T.WebGLRenderer) {
@@ -76,10 +76,28 @@ export function createLens(renderer: T.WebGLRenderer) {
   quad.frustumCulled = false;
   overlay.add(quad);
   return {
+    prepare(scene: T.Scene, view: T.Camera) {
+      // Program keys include the target colour space. Compile each pass
+      // against its real destination, while the viewport is still off-screen.
+      const previous = renderer.getRenderTarget();
+      try {
+        renderer.setRenderTarget(full);
+        const subjects = renderer.compileAsync(scene,view);
+        renderer.setRenderTarget(near);
+        quad.material = blur;
+        const glow = renderer.compileAsync(overlay,camera);
+        renderer.setRenderTarget(null);
+        quad.material = grade;
+        return Promise.all([subjects,glow,renderer.compileAsync(overlay,camera)]);
+      } finally {
+        quad.material = grade;
+        renderer.setRenderTarget(previous);
+      }
+    },
     resize(w: number, h: number) {
       full.setSize(w, h);
-      near.setSize(Math.ceil(w / 3), Math.ceil(h / 3));
-      far.setSize(Math.ceil(w / 8), Math.ceil(h / 8));
+      near.setSize(Math.ceil(w / 4), Math.ceil(h / 4));
+      far.setSize(Math.ceil(w / 10), Math.ceil(h / 10));
     },
     expose(scene: T.Scene, view: T.Camera, time: number, flash: number, chapter: number, portrait: number) {
       renderer.setRenderTarget(full);

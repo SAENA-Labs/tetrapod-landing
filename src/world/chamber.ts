@@ -79,8 +79,8 @@ export function createChamber(noise: T.Texture) {
       surface.uniforms.depth.value = depth;
       surface.uniforms.energy.value = arrival;
       dial.rotation.y = -time * .066;
-      overhead.position.y = 2.91 + spread * 1.45 + 8 * arrival;
-      overhead.visible = arrival < .032;
+      overhead.position.y = 2.91 + spread * .94 + 26 * arrival;
+      overhead.visible = arrival < .56;
       shafts.visible = depth > .005;
       shafts.position.y = (depth - 1) * 11;
       shafts.rotation.y = .085 * Math.sin(time * .14);

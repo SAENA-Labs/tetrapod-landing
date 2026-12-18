@@ -38,13 +38,14 @@ export function createWorld(canvas: HTMLCanvasElement, capture = false) {
   scene.environment = environment;
   scene.environmentIntensity = .91;
   scene.fog = fog;
-  const air = createAir(noise, fog.color, canvas.clientWidth < 760);
+  const compact = !capture && canvas.clientWidth < 760;
+  const air = createAir(noise, fog.color, compact);
   scene.add(air.root);
   const mountain = node(scene, 0, 0, 0);
-  const terrain = createTerrain(noise, fog.color);
+  const terrain = createTerrain(noise, fog.color, compact);
   const pod = createTetrapod(noise);
   mountain.add(terrain.root, pod.root);
-  const connector = createConnector(noise);
+  const connector = createConnector();
   const workflow = createWorkflow();
   const chamber = createChamber(noise);
   const server = createServer();
@@ -64,16 +65,21 @@ export function createWorld(canvas: HTMLCanvasElement, capture = false) {
   let aspect = 1;
   let portrait = false;
   let closed = false;
+  let preparing: Promise<unknown> | undefined;
+
+  function prepare() {
+    return preparing ??= lens.prepare(scene,view);
+  }
 
   function resize(width: number, height: number, dpr = 1) {
     if (closed || width <= 0 || height <= 0) return;
     aspect = width / height;
     portrait = width <= height || (width <= 740 && height >= 580);
-    const maxPixels = width < 760 ? 1_380_000 : 2_760_000;
-    const ratio = capture ? dpr : Math.min(dpr, Math.sqrt(maxPixels / (width * height)));
+    const maxPixels = width < 760 ? 730_000 : 1_580_000;
+    const ratio = capture ? dpr : Math.min(dpr,1.5,Math.sqrt(maxPixels / (width * height)));
     const w = Math.max(1, Math.round(width * ratio));
     const h = Math.max(1, Math.round(height * ratio));
-    renderer.setSize(w, h, false);
+    if (canvas.width !== w || canvas.height !== h) renderer.setSize(w,h,false);
     lens.resize(w, h);
   }
 
@@ -99,12 +105,14 @@ export function createWorld(canvas: HTMLCanvasElement, capture = false) {
     rim.intensity = 2.67 + cold * night;
     air.pose(seconds, bearing, elevation, night, take.flare);
 
-    mountain.visible = p < .432 || p > 4.351;
+    mountain.visible = p < .551 || p > 4.302;
     if (mountain.visible) {
       const leaving = p < 1;
       const vertical = leaving ? take.ascent : take.returning - 1;
-      mountain.position.copy(up).multiplyScalar(vertical * 1.28);
-      const visibility = leaving ? 1 - smooth(.21,.395,p) : smooth(4.376,4.68,p);
+      mountain.position.copy(up).multiplyScalar(vertical * 1.036);
+      const visibility = leaving ? 1 - smooth(.065,.387,p) : smooth(4.46,4.821,p);
+      terrain.root.position.copy(mountain.position).multiplyScalar(-.78);
+      terrain.root.visible = visibility > .0001;
       terrain.pose(smooth(.21,.56,take.intro), take.drawing, take.open, seconds, visibility);
       pod.root.position.y = .83 * take.open;
       pod.root.rotation.y = -.304 * take.open + .053 * Math.sin(seconds * .286);
@@ -113,42 +121,48 @@ export function createWorld(canvas: HTMLCanvasElement, capture = false) {
 
     // The two banks crest at different times. The next assembly comes
     // through the same fog before the final crystal has left the frame.
-    connector.root.visible = p > .3 && p < 1.57;
+    connector.root.visible = p > .232 && p < 1.704;
     if (connector.root.visible) {
-      const lift = (take.entry - 1) * 1.01 + 1.3 * take.handoff;
+      const lift = (take.entry - 1) * 1.12 + 1.08 * take.handoff;
       connector.root.position.copy(up).multiplyScalar(lift);
-      connector.root.rotation.y = -.087 * Math.cos(seconds * .31);
+      connector.root.rotation.y = -.081 * Math.cos(seconds * .31);
+      connector.root.scale.setScalar(.72 + .28 * take.entry - .23 * take.handoff);
       connector.pose(take.spread(1), seconds, p - 1);
     }
 
-    workflow.root.visible = p > 1.297 && p < 2.616;
+    workflow.root.visible = p > 1.263 && p < 2.697;
     if (workflow.root.visible) {
-      workflow.root.position.copy(up).multiplyScalar(-1.07 * (1 - smooth(1.312,1.734,p)));
-      const drift = 1 + .93 * take.plunge + 4.7 * smooth(2.519,2.614,p);
+      workflow.root.position.copy(up).multiplyScalar(-.98 * (1 - smooth(1.265,1.831,p)));
+      const drift = .86 + .14 * smooth(1.28,1.89,p) + 2.31 * smooth(2.246,2.68,p);
       workflow.root.scale.setScalar(drift);
       workflow.pose(take.spread(2), seconds, p - 2);
     }
 
-    chamber.root.visible = p > 2.566 && p < 4.553;
+    const reveal = smooth(2.446,2.803,p);
+    const retreat = smooth(4.265,4.737,p);
+    chamber.root.visible = reveal > .001 && retreat < .999;
     if (chamber.root.visible) {
-      const fade = smooth(4.325,4.55,p);
-      chamber.root.position.copy(up).multiplyScalar(1.56 * fade);
+      // Grow the stage through the aperture, then let the architecture
+      // recede into depth before the terrain rises through the mist.
+      const scale = reveal * (1 - retreat);
+      chamber.root.scale.setScalar(scale);
+      chamber.root.position.copy(up).multiplyScalar(.96 * retreat);
+      chamber.root.position.y -= 2.15 * (1 - reveal);
       chamber.pose(seconds, cold, Math.max(take.spread(3), take.spread(4)), 1 - take.descent);
     }
-    server.root.visible = p > 2.562 && p < 3.743;
+    server.root.visible = p > 2.517 && p < 3.85;
     if (server.root.visible) {
-      const birth = smooth(2.56,2.873,p);
-      server.root.scale.setScalar(.16 + .84 * birth);
-      server.root.position.copy(up).multiplyScalar(1.34 * take.transfer);
+      const birth = smooth(2.515,2.962,p);
+      server.root.scale.setScalar(Math.max(.001,birth) * (1 - .24 * take.transfer));
+      server.root.position.copy(up).multiplyScalar(1.108 * take.transfer);
       server.root.position.y += .057 * Math.sin(seconds * .77);
       server.root.rotation.y = .092 * Math.sin(seconds * .372) - .74 * (1 - birth);
       server.pose(take.spread(3), seconds, p - 3);
       serverCloud.pose(1 - smooth(2.705,2.985,p) + .67 * take.transfer, seconds);
     }
-    card.root.visible = p > 3.285 && p < 4.59;
+    card.root.visible = p > 3.216 && p < 4.741;
     if (card.root.visible) {
-      const retreat = smooth(4.281,4.568,p);
-      card.root.position.copy(up).multiplyScalar(1.31 * (take.transfer - 1) + 1.41 * retreat);
+      card.root.position.copy(up).multiplyScalar(1.082 * (take.transfer - 1) + 1.087 * retreat);
       card.root.position.y += .073 * Math.cos(seconds * .71);
       card.root.rotation.y = -.046 + .071 * Math.cos(seconds * .38) + .087 * take.spread(4);
       card.root.scale.setScalar(.86 + .14 * take.transfer - retreat * .41);
@@ -165,15 +179,18 @@ export function createWorld(canvas: HTMLCanvasElement, capture = false) {
     });
   }
 
-  function dispose() {
-    if (closed) return;
-    closed = true;
+  function releaseResources() {
     lens.dispose();
     release(scene);
     environment.dispose();
     noise.dispose();
     renderer.dispose();
   }
-  return { resize, render, dispose };
+  function dispose() {
+    if (closed) return;
+    closed = true;
+    if (preparing) void preparing.then(releaseResources,releaseResources);
+    else releaseResources();
+  }
+  return { resize,render,prepare,dispose };
 }
-

@@ -2,7 +2,7 @@ import { MathUtils } from "three";
 import { lerp, smooth } from "./kit";
 
 export interface WorldFrame {
-  /** 0 and 5 are the same frame. Product stops are 1, 2, 3 and 4. */
+  /** 0 and 5 share the same framing. Product stops are 1, 2, 3 and 4. */
   progress: number;
   /** Absolute seconds are passed in by either the page or the composition. */
   time: number;
@@ -13,112 +13,96 @@ export interface WorldFrame {
   explosion?: number;
 }
 
-const clamp = (x: number) => MathUtils.clamp(x, 0, 1);
+// Camera keys: chapter, focal height, minimum landscape / portrait width,
+// eye distance, elevation, azimuth, then vertical offset of the look-at point.
+const keys = [
+  [0,    6.28,  9.70, 5.32, 10.52, .138,  .239, .154],
+  [.26,  7.67, 10.54, 6.29, 12.32, .191,  .598, .112],
+  [.56,  7.79, 11.58, 7.31, 12.17, .157,  .414, .032],
+  [1,    6.31, 10.72, 6.73, 10.54, .112,  .163, 0],
+  [1.41, 6.72, 11.24, 7.15, 10.82, .162, -.219, 0],
+  [1.7,  6.48, 10.48, 6.32, 10.69, .279, -.175, 0],
+  [2,    6.27, 10.32, 5.93, 10.6,  .426,  .132, 0],
+  [2.2,  6.49, 10.46, 6.32, 10.73, .47,   .203, 0],
+  [2.54, 6.83,  8.12, 5.23, 10.27, 1.43, -.068, 0],
+  [2.66, 8.95, 10.24, 6.53, 11.92, 1.49, -.209, 0],
+  [2.82, 8.52, 11.37, 7.5,  12.73, .959, -.406, 0],
+  [3,    7.32, 12.18, 7.91, 12.43, .355, -.386, 0],
+  [3.24, 7.89, 12.82, 8.14, 12.83, .218, -.235, 0],
+  [3.57, 7.32, 12.41, 8.13, 13.18, .263, -.052, 0],
+  [4,    6.46, 11.32, 7.57, 12.73, .191, -.313, 0],
+  [4.28, 6.98, 11.53, 7.76, 12.88, .124,  .173, 0],
+  [4.59, 7.63, 11.14, 6.71, 12.2,  .211, -.307, .07],
+  [4.78, 6.98, 10.42, 5.99, 11.27, .19,  -.126, .14],
+  [5,    6.28,  9.70, 5.32, 10.52, .138,  .239, .154],
+];
 
-/**
- * One continuous move, including backwards seeks. The chapter landmarks
- * reflect the observed sequence. The camera values and easing are original.
- */
-export function flight(frame: WorldFrame, aspect: number, portrait: boolean) {
-  const p = MathUtils.euclideanModulo(frame.progress, 5);
-  const local = p > 4 ? p - 5 : p;
-  const intro = frame.reducedMotion ? 1 : clamp(frame.intro ?? 1);
-  const seconds = frame.reducedMotion ? 0 : frame.time;
-  const cursorX = frame.reducedMotion ? 0 : frame.pointerX ?? 0;
-  const cursorY = frame.reducedMotion ? 0 : frame.pointerY ?? 0;
-  const swing = smooth(.065, .67, intro);
-  const drawing = 1 - smooth(.11, .56, intro);
-  const assembly = 1 - smooth(.59, 1, intro);
-  const reentry = 1 - smooth(-.355, -.05, local);
-  const exit = smooth(.015, .398, local);
-  const open = Math.max(reentry, assembly * smooth(.18, .52, intro), exit * .56);
-  const spread = (n: number) => {
-    if (frame.explosion != null) return clamp(frame.explosion);
-    return smooth(.008, .234, p - n) * (1 - smooth(.285, .479, p - n));
-  };
+// Monotone cubic Hermite interpolation. A shared tangent at each join
+// prevents a stop at every mark, without overshoot at a direction reversal.
+const tangents = keys.map((row, i) => row.map((value, j) => {
+  if (!i || i === keys.length - 1) return 0;
+  const left = keys[i-1], right = keys[i+1];
+  const a = (value - left[j]) / (row[0] - left[0]);
+  const b = (right[j] - value) / (right[0] - row[0]);
+  return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+}));
 
-  // Centre the aperture during the plunge. Rest positions leave room for
-  // type on the left or, in portrait, along the lower edge of the frame.
-  const plunge = smooth(2.288, 2.59, p);
-  const descent = smooth(2.678, 2.988, p);
-  const approach = smooth(.334, .811, p) * (1 - smooth(4.281, 4.596, p));
-  const caption = approach * (1 - plunge + descent);
-  const x = portrait ? .5 : .5 + .18 * caption;
-  const y = lerp(.476, .5, approach) - (portrait ? .15 : 0) * caption;
-
-  const pass = (from: number, peak: number, to: number) =>
-    smooth(from, peak, p) * (1 - smooth(peak, to, p));
-  const rising = pass(.12,.362,.59);
-  const turn = pass(1.274,1.447,1.633);
-  const iris = pass(2.41,2.604,2.747);
-  const transfer = pass(3.275,3.54,3.747);
-  const landing = pass(4.276,4.538,4.798);
-  const flare = Math.max(.24 * rising, .31 * turn, iris, .23 * transfer, .31 * landing, drawing * .14);
-
-  // h is the visible height at the focal plane. Compose by width on
-  // narrower screens without changing the perspective of a close approach.
-  const cover = (h: number, w: number, phone: number) => Math.max(h, (portrait ? phone : w) / aspect);
-  const landSpan = cover(6.28, 9.7, 5.32);
-  const surveySpan = Math.max(11.62, 15.45 / aspect);
-  let h = lerp(surveySpan, landSpan, swing);
-  let distance = lerp(24, 10.52, swing);
-  let elevation = lerp(.773, .138, swing);
-  let bearing = lerp(.752, .239, swing);
-  let target = lerp(-.77, .154, swing);
-  const devices = smooth(2.28, 2.57, p) * (1 - smooth(4.309, 4.626, p));
-
-  if (local < .54) {
-    h += exit * 2.22 + reentry * .58 + open * .42;
-    distance += exit * 3.8 + reentry * .82;
-    bearing += exit * .88 - reentry * .94;
-    elevation += .067 * (exit + reentry);
-  }
-  // Walk the camera settings between the physical spaces while their
-  // contents pass each other along the camera's own vertical axis.
-  function key(weight: number, height: number, eye: number, tilt: number, azimuth: number) {
-    h = lerp(h, height, weight);
-    distance = lerp(distance, eye, weight);
-    elevation = lerp(elevation, tilt, weight);
-    bearing = lerp(bearing, azimuth, weight);
-    target = lerp(target, 0, weight);
-  }
-  const home = { h, distance, elevation, bearing, target };
-  key(smooth(.25,.539,p),
-    cover(6.29, 10.78, 6.96) + .38 * spread(1), 10.25, .124,
-    .39 - .495 * smooth(.502,1.277,p));
-  key(smooth(1.284,1.647,p),
-    cover(6.25, 9.92, 5.88) + .49 * spread(2), 10.42,
-    .17 + .326 * smooth(1.598,1.984,p) - .167 * spread(2), -.21 + .355 * smooth(1.56,2.22,p));
-  key(plunge, cover(6.2, 6.3, 4.57), 9.65, 1.548, -.31);
-  key(smooth(2.552,2.72,p),
-    lerp(11.54, cover(7.32,12.18,7.91) + .56 * spread(3), descent),
-    lerp(14.33,12.43,descent), lerp(1.537, .334, descent) - .134 * spread(3),
-    lerp(-.31,-.386,descent) + .126 * spread(3));
-  key(smooth(3.287,3.812,p),
-    cover(6.46,11.06,7.35) + .489 * spread(4), 12.92, .196 - .095 * spread(4),
-    -.386 + .038 * smooth(3.812,4.28,p) + .638 * spread(4));
-
-  // The return uses the same lens and bearing as the first frame.
-  const returnWeight = smooth(4.299,4.611,p);
-  key(returnWeight, home.h, home.distance, home.elevation, home.bearing);
-  target = lerp(target, home.target, returnWeight);
-  const breathe = frame.reducedMotion ? 0 : Math.sin(seconds * .54);
-  const orbit = frame.reducedMotion ? 0 : Math.sin(seconds * .23) * .039;
-  bearing += .104 * cursorX + orbit;
-  elevation = Math.min(1.556, elevation + .048 * cursorY + .008 * breathe);
-  distance += .042 * breathe;
-  // Add just enough working distance for a narrow sensor, maintaining a
-  // moderately wide field of view even at a portrait aspect ratio.
-  distance = Math.max(distance, .972 * h);
-
-  return {
-    p, local, seconds, x, y, h, distance, elevation, bearing, target,
-    intro, drawing, open, spread, plunge, descent, flare, caption, devices,
-    ascent: smooth(.145,.418,p),
-    returning: smooth(4.363,4.692,p),
-    entry: smooth(.321,.717,p),
-    handoff: smooth(1.274,1.562,p),
-    transfer: smooth(3.274,3.721,p),
-  };
+function cameraAt(p: number) {
+  let i = 0;
+  while (i + 2 < keys.length && p > keys[i+1][0]) i++;
+  const a = keys[i], b = keys[i+1];
+  const span = b[0] - a[0];
+  const u = (p - a[0]) / span;
+  const v = 1 - u;
+  return (j: number) => lerp(a[j], b[j], u * u * (3 - 2 * u))
+    + span * u * v * (v * tangents[i][j] - u * tangents[i+1][j]);
 }
 
+export function flight(frame: WorldFrame, aspect: number, portrait: boolean) {
+  const p = MathUtils.euclideanModulo(frame.progress, 5);
+  const local = p > 2.5 ? p - 5 : p;
+  const intro = frame.reducedMotion ? 1 : MathUtils.clamp(frame.intro ?? 1, 0, 1);
+  const seconds = frame.reducedMotion ? 0 : frame.time;
+  const swing = smooth(.012,.91,intro);
+  const drawing = 1 - smooth(.14,.61,intro);
+  const assembly = (1 - smooth(.50,1,intro)) * smooth(.06,.49,intro);
+  const open = Math.max(1 - smooth(-.475,-.015,local), assembly, .37 * smooth(.005,.408,local));
+  const spread = (n: number) => frame.explosion != null
+    ? MathUtils.clamp(frame.explosion,0,1)
+    : smooth(.002,.247,p - n) * (1 - smooth(.284,.56,p - n));
+
+  const plunge = smooth(2.19,2.61,p);
+  const descent = smooth(2.635,3.035,p);
+  const approach = smooth(.27,.88,p) * (1 - smooth(4.26,4.68,p));
+  const caption = approach * (1 - plunge + descent);
+  const x = portrait ? .5 : .5 + .18 * caption;
+  const y = lerp(.476,.5,approach) - (portrait ? .15 : 0) * caption;
+  const pass = (from: number, peak: number, to: number) =>
+    smooth(from,peak,p) * (1 - smooth(peak,to,p));
+  const flare = Math.max(
+    .15 * pass(.12,.412,.69), .14 * pass(1.23,1.45,1.76),
+    .42 * pass(2.34,2.577,2.798), .13 * pass(3.25,3.54,3.81),
+    .185 * pass(4.26,4.55,4.845), drawing * .12,
+  );
+  const devices = smooth(2.24,2.71,p) * (1 - smooth(4.24,4.675,p));
+  const key = cameraAt(p);
+  const minWidth = key(portrait ? 3 : 2) / aspect;
+  const height = Math.max(key(1),minWidth);
+  const h = lerp(Math.max(11.62,15.45 / aspect),height,swing);
+  const breathe = Math.sin(seconds * .54);
+  const distance = Math.max(lerp(24,key(4),swing) + .042 * breathe, .972 * h);
+  // Avoid flipping across the vertical pole as the lens passes the iris.
+  const sensitivity = frame.reducedMotion ? 0 : 1 - .87 * plunge * (1 - descent);
+  const elevation = lerp(.773,key(5),swing) + .041 * sensitivity * (frame.pointerY ?? 0) + .007 * breathe;
+  const bearing = lerp(.752,key(6),swing) + .088 * sensitivity * (frame.pointerX ?? 0) + .033 * Math.sin(seconds * .23);
+  return {
+    p, local, seconds, x, y, h, distance, elevation, bearing,
+    target: lerp(-.77,key(7),swing),
+    intro, drawing, open, spread, plunge, descent, flare, caption, devices,
+    ascent: smooth(.048,.544,p),
+    returning: smooth(4.31,4.825,p),
+    entry: smooth(.235,.859,p),
+    handoff: smooth(1.224,1.701,p),
+    transfer: smooth(3.223,3.851,p),
+  };
+}
