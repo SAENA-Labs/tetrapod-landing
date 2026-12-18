@@ -175,7 +175,8 @@ export function rackAssembly(scene:T.Scene,next:T.Texture,grain:T.Texture,textur
     const open = smooth(5.72,6.04,p);
     const take = smooth(6.018,6.39,p);
     const slip = smooth(6.26,6.56,p);
-    const peel = smooth(6.38,6.69,p);
+    const peel = smooth(6.36,6.52,p);
+    const clear = smooth(6.39,6.68,p);
     const expose = smooth(6.49,6.84,p);
     const roll = smooth(6.29,6.59,p)*(1-smooth(6.74,7.06,p));
     root.position.set(0,1.2,lerp(-.3245,.565,rack));
@@ -191,8 +192,9 @@ export function rackAssembly(scene:T.Scene,next:T.Texture,grain:T.Texture,textur
     board.visible = take > 0;
     shell.position.set(.697*slip,-1.328*slip,-.817*slip);
     backplate.position.set(-.849*slip,-.11*slip,-.298*slip);
-    thermal.position.set(-.084*peel,.17*peel,.759*peel);
-    sink.position.z = .26*smooth(6.31,6.6,p);
+    // Lift the plate, paste and fins together, then clear the short edge before the card levels.
+    thermal.position.set(-.084*clear,1.39*clear,.31*peel);
+    sink.position.z = .115*smooth(6.31,6.56,p);
     packageRoot.position.z = .059*expose;
     reveal(smooth(7.06,7.375,p),1-smooth(7.1,7.39,p));
     reflection.position.set(.34,1.51,.97);
@@ -205,7 +207,12 @@ export function rackAssembly(scene:T.Scene,next:T.Texture,grain:T.Texture,textur
     const d = magnification(p) * lerp(.91,.724,smooth(6.47,6.98,p))
       * (1+portrait*lerp(.21,.5,smooth(6.66,7,p)));
     packageRoot.localToWorld(point.set(0,0,.1307));
-    view.set(d,d*(lerp(.627,.069,straight)-y*.057),d*(lerp(.492,.079,straight)+x*.089));
+    // Approach from the opposite edge in card space, then face the die squarely for the portal.
+    const level = smooth(6.74,7.365,p);
+    const distance = d*Math.hypot(1,lerp(.627,.069,straight),lerp(.492,.079,straight));
+    view.set(1,-.54*roll-y*.057,.492*(1-level)+x*.089)
+      .applyQuaternion(card.quaternion)
+      .setLength(distance);
     frame.position.copy(point).add(view);
     frame.lookAt(point);
     camera.position.lerp(frame.position,focus);
