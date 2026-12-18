@@ -86,11 +86,13 @@
   transition: color .18s, background-color .18s;
 }
 .actions .lid { padding: 0 18px; gap: .62em; white-space: nowrap; }
-.frames {
+.frames, .parts {
   position: absolute;
   bottom: var(--pad);
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
   padding: 5px;
   display: flex;
   gap: 4px;
@@ -99,7 +101,26 @@
   border: 1px solid #ffffff30;
   backdrop-filter: blur(12px);
 }
+.frames {
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #e9dcff52 transparent;
+}
+.parts button {
+  min-width: 0;
+  padding-inline: clamp(10px,1.6cqw,26px);
+  border-radius: 9px;
+  white-space: nowrap;
+  text-align: center;
+  color: #ece9f6;
+}
+.parts button[aria-pressed="true"] { background: var(--tone); color: #191623; }
+.parts button:focus-visible { outline: 2px solid #b27cff; outline-offset: -3px; }
 .frames button {
+  flex: none;
+  scroll-snap-align: center;
   position: relative;
   width: clamp(46px, 8.5cqw, 78px);
   height: clamp(40px, 5.8cqw, 52px);
@@ -112,7 +133,7 @@
 .frames button[aria-pressed="true"] { opacity: 1; border-color: var(--tone); }
 .frames button img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 @media (hover:hover) {
-  .actions button:hover { color: #181622; background: var(--tone); }
+  .parts button:hover, .actions button:hover { color: #181622; background: var(--tone); }
   .frames button:hover { border-color: #cec0ea9c; opacity: 1; }
 }
 @container silver (min-width: 870px) {
@@ -125,7 +146,11 @@
   .header { inset: 10px 10px auto; }
   .viewer:lang(ko) .header, .viewer:lang(ko) .actions { font-size: 12px; }
   .actions .lid { padding-inline: 13px; }
-  .frames { bottom: 10px; }
+  .frames, .parts { bottom: 10px; }
+  .parts { gap: 1px; padding: 4px; }
+  .parts button { padding-inline: 2.5cqw; font-size: 13px; }
+  .viewer:lang(ko) .parts button { font-size: 12px; }
+  .frames button { min-width: 42px; width: 9.5cqw; }
   .viewer .hint { gap: .4em; }
 }
 @container silver (max-width: 356px) {
@@ -133,7 +158,9 @@
   .actions { gap: 4px; }
   .actions .lid { padding-inline: 11px; }
   .frames { gap: 2px; padding: 4px; }
-  .frames button { min-width: 38px; width: min(17cqw, 46px); }
+  .frames button { min-width: 40px; }
+  .parts button { font-size: 12px; padding-inline: 1.95cqw; }
+  .viewer:lang(ko) .parts button { font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .frame, .frame[data-current="true"], .viewer button { transition: none; }

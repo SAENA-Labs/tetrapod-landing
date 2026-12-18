@@ -1,90 +1,82 @@
 import * as T from "three";
 import type { createServer } from "@/world/hardware";
-import { photo } from "./views";
+import { random } from "@/world/kit";
 
-// Corners of the satin aluminum regions in the two 1536×1024 stills.
-// Sample only brushed metal. All edges, controls, ventilation cells, GPU
-// cards and seams are the geometry and materials of the shared model.
-const projection = `
-  uniform sampler2D rightExposure;
-  uniform sampler2D leftExposure;
-  uniform float fromLeft;
-  varying vec3 panelCoord;
-
-  vec2 samplePosition(vec2 lo, vec2 hi, vec2 farLo, vec2 farHi, vec2 uv) {
-    vec2 p = mix(mix(lo,hi,uv.x),mix(farLo,farHi,uv.x),uv.y);
-    return vec2(p.x/1536.,1.-p.y/1024.);
+// Broad neutral diffusers and dark flags around the product. Three filters
+// this linear environment by roughness, so fins retain a narrow specular
+// line while the anodized lid has a soft falloff.
+export function softboxes() {
+  const w = 512, h = 256;
+  const data = new Uint16Array(w*h*4);
+  const half = T.DataUtils.toHalfFloat;
+  for (let j=0;j<h;j++) {
+    const lat = Math.PI*((j+.5)/h-.5);
+    const y = Math.sin(lat), c = Math.cos(lat);
+    for (let i=0;i<w;i++) {
+      const lon = 2*Math.PI*((i+.5)/w-.5);
+      const x = c*Math.cos(lon), z = c*Math.sin(lon);
+      const top = 4.9*Math.exp(-5*(x-.18)**2-38*(z+.27)**2)*Math.max(0,y);
+      const strip = 5.4*Math.exp(-224*(x+.46)**2-3*(y-.31)**2)*Math.max(0,-z);
+      const window = 2.45*Math.exp(-5*(z-.32)**2-16*(y+.14)**2)*Math.max(x,0);
+      const bounce = 1.26*Math.exp(-2.4*(x+.3)**2-21*(y-.15)**2)*Math.max(0,z);
+      const rim = 3.9*Math.exp(-100*(z-.17)**2-2*(y-.36)**2)*Math.max(0,-x);
+      const base = .049+.16*Math.max(y,0)+bounce;
+      const n = (j*w+i)*4;
+      data[n] = half(base+top+.85*strip+.96*window+.89*rim);
+      data[n+1] = half(base+.976*top+.94*strip+window+.95*rim);
+      data[n+2] = half(1.04*base+.95*top+strip+1.06*window+rim);
+      data[n+3] = half(1);
+    }
   }
-
-  vec3 aluminum() {
-    vec2 uv;
-    vec3 sampleColor;
-    #if PANEL == 0
-      uv = clamp(vec2(.5+panelCoord.x / 3.64,.5-panelCoord.z / 5.35),0.,1.);
-      vec2 rightUV = samplePosition(vec2(184.,354.),vec2(1197.,386.),
-                                    vec2(723.,239.),vec2(1417.,246.),uv);
-      vec2 leftUV = samplePosition(vec2(470.,455.),vec2(1342.,385.),
-                                   vec2(151.,176.),vec2(738.,108.),uv);
-      sampleColor = mix(texture2D(rightExposure,rightUV).rgb,texture2D(leftExposure,leftUV).rgb,fromLeft);
-    #else
-      uv = clamp(vec2(.5-panelCoord.z/5.34,.5+panelCoord.y/1.209),0.,1.);
-      #if PANEL == 1
-        sampleColor = texture2D(leftExposure,
-          samplePosition(vec2(419.,747.),vec2(127.,393.),vec2(419.,523.),vec2(127.,242.),uv)).rgb;
-      #else
-        sampleColor = texture2D(rightExposure,
-          samplePosition(vec2(1256.,722.),vec2(1436.,481.),vec2(1256.,449.),vec2(1436.,315.),uv)).rgb;
-      #endif
-    #endif
-    return clamp(.61 + .88*sampleColor,vec3(.64),vec3(1.48));
-  }
-`;
-
-export function applyPhotography(
-  panels: ReturnType<typeof createServer>["surfaces"],
-  renderer: T.WebGLRenderer,
-  redraw: () => void,
-) {
-  let closing = false;
-  const loader = new T.TextureLoader();
-  const images: T.Texture[] = [];
-  const mix = { value: .5 };
-  async function load(i: number) {
-    const map = await loader.loadAsync(photo(i));
-    if (closing) { map.dispose(); return; }
-    map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    images.push(map);
-    return map;
-  }
-
-  Promise.all([load(0),load(2)]).then(([right, left]) => {
-    if (closing || !right || !left) return;
-    [panels.lid, ...panels.sides].forEach((mesh, i) => {
-      const material = new T.MeshStandardMaterial({
-        color: 0xc4c3cd, metalness: .65, roughness: .35,
-      });
-      material.customProgramCacheKey = () => "showroom-panel-" + i;
-      material.onBeforeCompile = shader => {
-        shader.uniforms.rightExposure = { value: right };
-        shader.uniforms.leftExposure = { value: left };
-        shader.uniforms.fromLeft = mix;
-        shader.vertexShader = "varying vec3 panelCoord;\n" + shader.vertexShader.replace(
-          "#include <begin_vertex>", "#include <begin_vertex>\npanelCoord = position;",
-        );
-        shader.fragmentShader = "#define PANEL " + i + "\n" + projection + shader.fragmentShader.replace(
-          "#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= aluminum();",
-        );
-      };
-      mesh.material = material;
-    });
-    redraw();
-  }).catch(() => {
-    // Keep the original physical materials if a reference image is offline.
-  });
-
-  return {
-    angle(yaw: number) { mix.value = 1 - T.MathUtils.smoothstep(yaw, -39, 26); },
-    dispose() { closing = true; images.forEach(texture => texture.dispose()); },
-  };
+  const env = new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType);
+  env.mapping = T.EquirectangularReflectionMapping;
+  env.magFilter = env.minFilter = T.LinearFilter;
+  env.needsUpdate = true;
+  return env;
 }
+
+// Resolve machining marks in panel space. The same pitch runs along the
+// chassis length on each wall, independent of the camera and exterior art.
+export function anodize(panels: ReturnType<typeof createServer>["surfaces"]) {
+  const seed = random(3027);
+  const data = new Uint8Array(128*512);
+  for (let y=0;y<512;y++) {
+    const streak = 95+64*seed();
+    for (let x=0;x<128;x++) data[y*128+x]=streak+68*(seed()-.5);
+  }
+  const grain = new T.DataTexture(data,128,512,T.RedFormat);
+  grain.wrapS = grain.wrapT = T.RepeatWrapping;
+  grain.generateMipmaps = true;
+  grain.minFilter = T.LinearMipmapLinearFilter;
+  grain.magFilter = T.LinearFilter;
+  grain.needsUpdate = true;
+  const metal = (top:boolean) => {
+    const surface = new T.MeshStandardMaterial({
+      color:0xc6c7c9,metalness:.77,roughness:.374,
+    });
+    surface.customProgramCacheKey = ()=>top ? "brushed-top" : "brushed-side";
+    surface.onBeforeCompile = shader=>{
+      shader.uniforms.machining = {value:grain};
+      shader.vertexShader = "varying vec2 brushed;\n"+shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nbrushed = vec2(position.z*.61,position."+(top?"x":"y")+"*.96);",
+      );
+      shader.fragmentShader = "varying vec2 brushed;\nuniform sampler2D machining;\n"+
+        shader.fragmentShader.replace("#include <map_fragment>",`
+          #include <map_fragment>
+          float scratch = texture2D(machining,brushed).r-.5;
+          float fleck = texture2D(machining,brushed.yx*vec2(5.6,.46)).r-.5;
+          diffuseColor.rgb *= 1.+.18*scratch+.048*fleck;
+        `).replace("#include <roughnessmap_fragment>",`
+          #include <roughnessmap_fragment>
+          roughnessFactor = clamp(roughnessFactor+.31*scratch+.12*fleck,.24,.55);
+        `);
+    };
+    return surface;
+  };
+  panels.lid.material = metal(true);
+  const side = metal(false);
+  for (const panel of panels.sides) panel.material = side;
+  return grain;
+}
+
