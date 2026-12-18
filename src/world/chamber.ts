@@ -61,12 +61,12 @@ export function createChamber(noise: T.Texture) {
   hoop(overhead, titanium, 3.54, .027, .038);
   const shafts = node(root, 0, 0, 0);
   repeat(shafts, new T.BoxGeometry(.29,12,.83), charcoal, 68, (item, i) => {
-    const a = tau * (i / 68 - .5) + Math.PI;
+    const a = tau * .56 * (i / 68 - .5) + Math.PI;
     item.position.set(Math.sin(a) * 10.45, 1, Math.cos(a) * 10.45);
     item.rotation.y = a;
   });
   repeat(shafts, new T.BoxGeometry(.027,8,.104), laser, 17, (item, i) => {
-    const a = tau * i / 17;
+    const a = tau * .56 * (i / 17 - .5) + Math.PI;
     item.position.set(Math.sin(a) * 9.998, 1.23, Math.cos(a) * 9.998);
     item.rotation.y = a;
     item.scale.y = i % 2 ? .35 : .9;
@@ -83,7 +83,7 @@ export function createChamber(noise: T.Texture) {
       overhead.visible = arrival < .032;
       shafts.visible = depth > .005;
       shafts.position.y = (depth - 1) * 11;
-      shafts.rotation.y = time * .014;
+      shafts.rotation.y = .085 * Math.sin(time * .14);
       bounce.value = .16 + .17 * depth + .19 * spread;
       haze.value = .095 + .12 * depth;
     },

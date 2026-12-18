@@ -91,9 +91,9 @@ function surveyEdges(height: ReturnType<typeof elevationField>) {
 const vertex = `
   varying vec3 rock, normalW;
   void main() {
-    rock = (modelMatrix * vec4(position, 1.)).xyz;
+    rock = position;
     normalW = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * viewMatrix * vec4(rock, 1.);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(rock, 1.);
   }`;
 
 const fragment = `
@@ -168,13 +168,14 @@ export function createTerrain(noise: T.Texture, fog: T.Color) {
   const traces = strokes(root, paths, 0xe2dcff, .35);
   return {
     root,
-    pose(reveal: number, scan: number, lift: number, time: number) {
+    pose(reveal: number, scan: number, lift: number, time: number, visibility: number) {
       uniforms.time.value = time;
       uniforms.scan.value = scan;
       uniforms.lift.value = lift;
       range.visible = reveal > 0;
-      backdrop.uniforms.reveal.value = reveal;
-      edge.visible = reveal < 1;
+      uniforms.reveal.value = visibility;
+      backdrop.uniforms.reveal.value = reveal * visibility;
+      edge.visible = reveal < 1 && scan > .001;
       dots.visible = traces.visible = scan > .001;
       dots.position.y = .025 + scan * .068;
       dots.material.opacity = .74 * scan;
