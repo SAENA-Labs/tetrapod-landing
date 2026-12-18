@@ -9,6 +9,7 @@ interface KineticFrame {
   pointerX: number;
   pointerY: number;
   reducedMotion: boolean;
+  pointerStrength?: number;
 }
 
 // Base colour, microfacet roughness and metalness.
@@ -83,7 +84,7 @@ export function createKinetic(canvas: HTMLCanvasElement) {
   });
   const key = attach(scene, new T.DirectionalLight(0xfffaff, 2.28), [3.1, 7.8, 5.9]);
   key.castShadow = true;
-  key.shadow.mapSize.setScalar(compact ? 768 : 1536);
+  key.shadow.mapSize.setScalar(compact ? 640 : 1024);
   Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 18 });
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.bias = -.00034;
@@ -106,8 +107,10 @@ export function createKinetic(canvas: HTMLCanvasElement) {
     camera.aspect = aspect;
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(spanY / (2 * camera.position.z)));
     camera.updateProjectionMatrix();
-    const ratio = Math.min(dpr, 2, Math.sqrt(2_100_000 / (width * height)));
-    renderer.setSize(Math.round(width * ratio), Math.round(height * ratio), false);
+    const ratio = Math.min(dpr, 1.55, Math.sqrt((compact ? 740_000 : 1_450_000) / (width * height)));
+    const w = Math.max(1, Math.round(width * ratio));
+    const h = Math.max(1, Math.round(height * ratio));
+    if (w !== canvas.width || h !== canvas.height) renderer.setSize(w,h,false);
   }
 
   function render(frame: KineticFrame) {
@@ -115,8 +118,8 @@ export function createKinetic(canvas: HTMLCanvasElement) {
     const { pointerX: x, pointerY: y, reducedMotion } = frame;
     const time = reducedMotion ? 0 : frame.time;
     const progress = reducedMotion ? 0 : T.MathUtils.clamp(frame.progress, 0, 1);
-    const active = !reducedMotion && Math.abs(x) + Math.abs(y) > .001;
-    world.rotation.set(active ? y * .084 : 0, active ? x * .108 : 0,
+    const strength = reducedMotion ? 0 : frame.pointerStrength ?? 0;
+    world.rotation.set(y * .066 * strength, x * .089 * strength,
       (tall ? Math.PI / 2 : 0) - progress * .154 + Math.sin(time * .17) * .033);
     inverse.copy(world.quaternion).invert();
     pointer.set(.45 * spanX * x, -.45 * spanY * y, 1.61).applyQuaternion(inverse);
@@ -125,15 +128,16 @@ export function createKinetic(canvas: HTMLCanvasElement) {
     // injecting a large collision impulse on return.
     if (previous >= 0) remainder += T.MathUtils.clamp(time - previous, 0, .067);
     previous = time;
-    const step = 1 / 90;
+    const step = 1 / 60;
     while (remainder >= step) {
-      simulation.move(step, time - remainder, progress, active ? pointer : null);
+      simulation.move(step, time - remainder + step, progress, pointer, strength);
       remainder -= step;
     }
     pieces.forEach(({ body, mesh, center }) => {
-      mesh.position.copy(body.position);
-      mesh.quaternion.copy(body.orientation);
-      center.copy(body.position).applyQuaternion(world.quaternion);
+      const phase = remainder / step;
+      mesh.position.lerpVectors(body.lastPosition, body.position, phase);
+      mesh.quaternion.slerpQuaternions(body.lastOrientation, body.orientation, phase);
+      center.copy(mesh.position).applyQuaternion(world.quaternion);
     });
     for (const piece of pieces) {
       sorted.sort((a,b) => piece.center.distanceToSquared(a.center) - piece.center.distanceToSquared(b.center));
@@ -146,13 +150,21 @@ export function createKinetic(canvas: HTMLCanvasElement) {
     renderer.render(scene, camera);
   }
 
-  function dispose() {
-    if (disposed) return;
-    disposed = true;
+  let preparing: Promise<unknown> | undefined;
+  function prepare() {
+    return preparing ??= renderer.compileAsync(scene, camera);
+  }
+  function releaseResources() {
     key.shadow.dispose();
     release(scene);
     sky.dispose();
     renderer.dispose();
   }
-  return { resize, render, dispose };
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    if (preparing) void preparing.then(releaseResources, releaseResources);
+    else releaseResources();
+  }
+  return { resize, render, prepare, dispose };
 }

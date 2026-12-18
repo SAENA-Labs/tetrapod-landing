@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { clamp, curve } from "./motion";
+import { clamp, curve, follower } from "./motion";
 
 // Read document positions in one batch per requested frame. The browser owns
 // scrolling, including touch momentum, link navigation and history restoration.
@@ -11,7 +11,13 @@ export function PageEffects() {
     const orbit = document.getElementById("pilot")!;
     const footer = document.querySelector("footer")!;
     const page = document.querySelector("main")!;
-    let frame = 0, timer = 0;
+    let frame = 0, timer = 0, previous = 0;
+    let measure = true;
+    const channels = [
+      ...ribbons.map((node) => ({ node, name: "--path", target: 0, spring: follower() })),
+      { node: orbit, name: "--orbit", target: 0, spring: follower() },
+      { node: orbit, name: "--recede", target: 0, spring: follower() },
+    ];
     const reveal = new IntersectionObserver((entries) => {
       for (const entry of entries) if (entry.isIntersecting) {
         entry.target.setAttribute("data-visible", "");
@@ -21,25 +27,35 @@ export function PageEffects() {
     document.querySelectorAll("[data-rise]").forEach((node) => reveal.observe(node));
     page.setAttribute("data-motion", "");
 
-    function paint() {
+    function paint(now: number) {
       frame = 0;
-      const height = innerHeight;
-      const total = document.documentElement.scrollHeight - height;
-      const paths = ribbons.map((line) => line.getBoundingClientRect());
-      const orbitTop = orbit.getBoundingClientRect().top;
-      const footerTop = footer.getBoundingClientRect().top;
-      const progress = clamp(scrollY / Math.max(total, 1));
-      rail.current!.style.setProperty("--percent", progress * 400 + "%");
-      paths.forEach((bounds, i) => {
-        const end = i ? -0.7 : -0.35;
-        const offset = reduced.matches ? 0 : 1 - curve(0.79, end, bounds.top / height);
-        ribbons[i].style.setProperty("--path", String(offset));
-      });
-      const flyIn = reduced.matches ? 1 : curve(0.84, -0.02, orbitTop / height);
-      orbit.style.setProperty("--orbit", String(flyIn));
-      orbit.style.setProperty("--recede", String(reduced.matches ? 0 : curve(0.98, 0.3, footerTop / height)));
+      const dt = previous ? Math.min(.064, (now - previous) / 1000) : 0;
+      previous = now;
+      if (measure) {
+        measure = false;
+        const height = Math.max(1,innerHeight);
+        const total = Math.max(document.documentElement.scrollHeight - height,1);
+        const orbitTop = orbit.getBoundingClientRect().top;
+        const footerTop = footer.getBoundingClientRect().top;
+        ribbons.forEach((line, i) => {
+          const top = line.getBoundingClientRect().top / height;
+          channels[i].target = reduced.matches ? 0 : 1 - curve(.79, i ? -.7 : -.35, top);
+        });
+        channels[ribbons.length].target = reduced.matches ? 1 : curve(.84,-.02,orbitTop / height);
+        channels[ribbons.length+1].target = reduced.matches ? 0 : curve(.98,.3,footerTop / height);
+        rail.current!.style.setProperty("--percent", clamp(scrollY / total) * 400 + "%");
+      }
+      let moving = false;
+      for (const { node, name, spring, target } of channels) {
+        const old = spring.value;
+        const value = reduced.matches || !dt ? spring.reset(target) : spring.follow(target,dt,21);
+        if (old !== value || !dt) node.style.setProperty(name, String(value));
+        moving ||= value !== target;
+      }
+      if (moving) frame = requestAnimationFrame(paint);
     }
     function invalidate() {
+      measure = true;
       if (!frame) frame = requestAnimationFrame(paint);
     }
     function scroll() {

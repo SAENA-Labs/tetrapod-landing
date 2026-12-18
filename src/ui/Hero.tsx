@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { Bouncy } from "ldrs/react";
-import { clamp } from "./motion";
+import { clamp, follower } from "./motion";
 import { site } from "./content";
 import type { Locale } from "./catalog";
 
@@ -30,20 +30,28 @@ export function Hero({ lang, paused }: { lang: Locale; paused: boolean }) {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     let scene: Kinetic | undefined;
     let id = 0, posX = 0, posY = 0, x = 0, y = 0, time = 0, prev = 0;
-    let visible = false, closed = false, needsFrame = true;
+    let visible = false, closed = false, ready = false, needsFrame = true;
+    let pointerPresent = false, strength = 0, measuring = true, target = 0;
+    const scroll = follower();
 
+    function request() {
+      if (!id && visible && ready && !closed && !document.hidden) id = requestAnimationFrame(tick);
+    }
+    function measure() { measuring = true; }
     function resize() {
-      scene?.resize(element.clientWidth, element.clientHeight, Math.min(1.75, devicePixelRatio));
-      needsFrame = true;
+      scene?.resize(element.clientWidth, element.clientHeight, devicePixelRatio);
+      needsFrame = measuring = true;
+      request();
     }
     function pointer(event: PointerEvent) {
-      if (event.pointerType === "touch") return;
-      const rect = element.getBoundingClientRect();
-      x = clamp((event.clientX - rect.left) / rect.width) * 2 - 1;
-      y = clamp((event.clientY - rect.top) / rect.height) * 2 - 1;
+      if (!event.isPrimary || reduce.matches || frozen.current) return;
+      x = clamp(event.offsetX / Math.max(1,element.clientWidth)) * 2 - 1;
+      y = clamp(event.offsetY / Math.max(1,element.clientHeight)) * 2 - 1;
+      pointerPresent = true;
     }
-    function leave() { x = y = 0; }
+    function leave() { pointerPresent = false; }
     function fail() {
+      ready = false;
       cancelAnimationFrame(id);
       scene?.dispose();
       scene = undefined;
@@ -51,21 +59,28 @@ export function Hero({ lang, paused }: { lang: Locale; paused: boolean }) {
       setLoaded(100);
     }
     function tick(now: number) {
-      if (!visible || !scene || closed) return;
-      id = requestAnimationFrame(tick);
-      const elapsed = prev ? Math.min(0.075, (now - prev) / 1000) : 0;
+      id = 0;
+      if (!visible || !scene || closed || document.hidden) return;
+      const elapsed = prev ? Math.min(.066, (now - prev) / 1000) : 0;
       prev = now;
-      if (document.hidden || frozen.current || (reduce.matches && !needsFrame)) return;
-      time += elapsed;
-      const ease = 1 - Math.exp(-elapsed * 5.5);
+      const still = reduce.matches;
+      if (!still) request();
+      if (frozen.current || (still && !needsFrame)) return;
+      if (measuring) {
+        const rect = intro.getBoundingClientRect();
+        target = clamp(-rect.top / Math.max(1,rect.height));
+        measuring = false;
+      }
+      if (elapsed === 0) scroll.reset(target);
+      if (!still) time += elapsed;
+      const ease = 1 - Math.exp(-elapsed * 7.8);
       posX += (x - posX) * ease;
       posY += (y - posY) * ease;
-      const rect = intro.getBoundingClientRect();
+      strength += (Number(pointerPresent) - strength) * ease;
       try {
         scene.render({
-          time: reduce.matches ? 0 : time, pointerX: reduce.matches ? 0 : posX,
-          pointerY: reduce.matches ? 0 : posY, progress: reduce.matches ? 0 : clamp(-rect.top / rect.height),
-          reducedMotion: reduce.matches,
+          time, pointerX: posX, pointerY: posY, pointerStrength: strength,
+          progress: still ? 0 : scroll.follow(target,elapsed,18), reducedMotion: still,
         });
         needsFrame = false;
       } catch {
@@ -74,8 +89,9 @@ export function Hero({ lang, paused }: { lang: Locale; paused: boolean }) {
     }
     function resume() {
       cancelAnimationFrame(id);
-      prev = 0;
-      if (visible) id = requestAnimationFrame(tick);
+      id = prev = 0;
+      measuring = true;
+      request();
     }
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -85,8 +101,12 @@ export function Hero({ lang, paused }: { lang: Locale; paused: boolean }) {
     observer.observe(element);
     resizeObserver.observe(element);
     reduce.addEventListener("change", resize);
-    element.addEventListener("pointermove", pointer);
+    window.addEventListener("scroll", measure, { passive: true });
+    document.addEventListener("visibilitychange", resume);
+    element.addEventListener("pointerdown", pointer, { passive: true });
+    element.addEventListener("pointermove", pointer, { passive: true });
     element.addEventListener("pointerleave", leave);
+    element.addEventListener("pointercancel", leave);
     element.addEventListener("webglcontextlost", fail);
 
     async function load() {
@@ -99,9 +119,10 @@ export function Hero({ lang, paused }: { lang: Locale; paused: boolean }) {
         scene = createKinetic(element);
         resize();
         setLoaded(67);
-        await new Promise<void>((done) => requestAnimationFrame(() => done()));
-        if (closed) return;
+        await scene.prepare();
+        if (closed || !scene) return;
         scene.render({ time: 0, pointerX: 0, pointerY: 0, progress: 0, reducedMotion: reduce.matches });
+        ready = true;
         setLoaded(100);
         resume();
       } catch {
@@ -115,6 +136,10 @@ export function Hero({ lang, paused }: { lang: Locale; paused: boolean }) {
       resizeObserver.disconnect();
       cancelAnimationFrame(id);
       reduce.removeEventListener("change", resize);
+      window.removeEventListener("scroll", measure);
+      document.removeEventListener("visibilitychange", resume);
+      element.removeEventListener("pointerdown", pointer);
+      element.removeEventListener("pointercancel", leave);
       element.removeEventListener("pointermove", pointer);
       element.removeEventListener("pointerleave", leave);
       element.removeEventListener("webglcontextlost", fail);
