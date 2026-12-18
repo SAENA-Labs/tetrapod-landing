@@ -60,7 +60,7 @@ function boardDetails(parent: T.Group, w: number, d: number, count: number) {
 
 // The on-premises Mini Box is a deep server. The removable commercial GPU
 // modules here have their own geometry, separate from the GPU AC study.
-export function createServer(): Assembly {
+export function createServer() {
   const root = new T.Group();
   const cover = node(root, 0, 0, 0);
   const chassis = node(root, 0, 0, 0);
@@ -73,44 +73,101 @@ export function createServer(): Assembly {
   const gold = alloy(0xe1b571, .28);
   const led = lamp(0xe2beff, 3.4);
 
-  box(cover, nickel, [3.49,.055,5.36], [0,.694,0], .019);
-  grille(cover, 3.08, 1.61, .059).position.set(0,.724,-1.64);
-  cover.children[1].rotation.x = -Math.PI / 2;
+  const lid = box(cover, nickel, [3.63,.055,5.35], [0,.694,0], .019);
+  const exhaust = grille(cover, 3.08, 1.25, .059);
+  exhaust.position.set(0,.724,-1.64);
+  exhaust.rotation.x = -Math.PI / 2;
   repeat(cover, new T.CylinderGeometry(.024,.024,.008,12), metal, 32, (obj,i) => {
-    obj.position.set(i % 2 ? -1.655 : 1.655, .722, (Math.floor(i / 2) - 7.5) * .336);
+    obj.position.set(i % 2 ? -1.72 : 1.72, .722, (Math.floor(i / 2) - 7.5) * .336);
   });
-  box(chassis, metal, [3.49,.079,5.36], [0,-.675,0], .021);
-  box(chassis, metal, [3.42,1.32,.085], [0,0,-2.62], .018);
-  box(chassis, liner, [3.46,1.312,.422], [0,-.057,2.478], .029);
-  box(chassis, nickel, [3.47,.139,.169], [0,.609,2.627], .021);
-  for (let i = 0; i < 5; i++) {
-    const x = (i - 2) * .686;
-    box(chassis, metal, [.674,1.208,.15], [x,-.068,2.65], .031);
-    grille(chassis,.613,1.042,.034).position.set(x,-.069,2.728);
-    for (const side of [-1, 1]) {
-      box(chassis, liner, [.412,.049,.026], [x, side * .562 - .067, 2.724], .011);
-    }
+  box(chassis, metal, [3.63,.079,5.36], [0,-.675,0], .021);
+  box(chassis, metal, [3.56,1.32,.085], [0,0,-2.62], .018);
+  box(chassis, liner, [3.62,1.362,.243], [0,0,2.439], .032);
+
+  const rim = (w: number, h: number, r: number) => {
+    const s = new T.Shape();
+    s.moveTo(-w+r,-h);
+    s.lineTo(w-r,-h); s.quadraticCurveTo(w,-h,w,-h+r);
+    s.lineTo(w,h-r); s.quadraticCurveTo(w,h,w-r,h);
+    s.lineTo(-w+r,h); s.quadraticCurveTo(-w,h,-w,h-r);
+    s.lineTo(-w,-h+r); s.quadraticCurveTo(-w,-h,-w+r,-h);
+    s.closePath();
+    return s;
+  };
+  const bezel = rim(1.967,.704,.077);
+  bezel.holes.push(rim(1.647,.661,.085));
+  const surround = new T.ExtrudeGeometry(bezel, {
+    depth: .122, bevelThickness: .013, bevelSize: .012, bevelSegments: 3, curveSegments: 10,
+  });
+  attach(chassis, new T.Mesh(surround, nickel), [0,0,2.654]);
+
+  // One continuous sheet, uniformly unwrapped for the photographic finish.
+  const skin = new T.PlaneGeometry(3.307,1.341,120,1);
+  const vertices = skin.getAttribute("position");
+  for (let i = 0; i < vertices.count; i++) {
+    const phase = skin.getAttribute("uv").getX(i) * 5 * Math.PI;
+    vertices.setZ(i, .157 * Math.abs(Math.sin(phase)));
   }
-  for (const side of [-1, 1]) {
-    const x = 1.862 * side;
-    box(chassis, metal, [.064,1.343,5.35], [1.712 * side,0,0], .023);
-    box(chassis, steel, [.238,1.433,.1], [x,0,2.661], .027);
-    const grip = new T.CatmullRomCurve3([
-      new T.Vector3(x,.362,2.685), new T.Vector3(x,.362,2.846), new T.Vector3(x,.305,2.879),
-      new T.Vector3(x,-.367,2.879), new T.Vector3(x,-.413,2.841), new T.Vector3(x,-.413,2.681),
-    ]);
-    attach(chassis, new T.Mesh(new T.TubeGeometry(grip,32,.047,12), nickel));
-    for (const k of [-1,1]) {
-      box(chassis, nickel, [.035,.105,5.31], [1.75 * side,.613 * k,0], .011);
-      disc(chassis, liner, .03, .019, [x,.649 * k,2.713],12).rotation.x = Math.PI / 2;
-    }
-    repeat(chassis, new T.CylinderGeometry(.023,.023,.016,12), steel, 18, (obj,i) => {
-      obj.position.set(1.744 * side, i % 2 ? .47 : -.47, (Math.floor(i / 2) - 4) * .58);
+  skin.computeVertexNormals();
+  const screen = new T.ShaderMaterial({
+    vertexShader: `
+      varying vec2 uv0;
+      varying vec3 normalV;
+      void main() {
+        uv0 = uv;
+        normalV = normalMatrix * normal;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 uv0;
+      varying vec3 normalV;
+      void main() {
+        vec2 p = uv0 * vec2(156.,63.);
+        vec2 h = vec2(1.,1.73205);
+        float d = min(length(mod(p,h)-h*.5),length(mod(p-h*.5,h)-h*.5));
+        float aa = min(.32,.44 * length(fwidth(p)));
+        float holes = smoothstep(.298-aa,.298+aa,d);
+        vec3 N = normalize(normalV);
+        float reflection = pow(max(0.,dot(N,normalize(vec3(-.26,.053,1.)))),15.);
+        float m = (.023 + .269 * reflection) * (.63 + uv0.y * .5);
+        gl_FragColor = vec4(mix(vec3(.005),vec3(.96,.94,1.09)*m, holes),1.);
+      }`,
+  });
+  const intake = attach(chassis, new T.Mesh<T.BufferGeometry,T.Material>(skin,screen), [0,0,2.596]);
+  const sides = [-1,1].map((side) => {
+    const x = side * 1.804;
+    const panel = box(chassis, metal, [.064,1.343,5.35], [side * 1.784,0,0], .024);
+    box(chassis, liner, [.021,.169,5.33], [1.822 * side,0,0], .009);
+    box(chassis, nickel, [.026,.112,5.28], [1.831 * side,0,0], .01);
+    repeat(chassis, new T.CylinderGeometry(.024,.024,.013,12), steel, 9, (obj,i) => {
+      obj.position.set(1.843 * side,0,(i-4) * .608);
       obj.rotation.z = Math.PI / 2;
     });
-  }
-  box(chassis, led, [.138,.015,.018], [1.86,.476,2.718], .006);
-  const light = glow(chassis, [1.86,.476,2.743], .353,.18,0xad70ff,.28);
+    box(chassis,liner,[.174,1.113,.065],[x,-.027,2.785],.031);
+    // The handle is bent in side profile and extruded across its width.
+    const grip = new T.Shape();
+    grip.moveTo(0,.553);
+    grip.lineTo(.072,.553);
+    grip.quadraticCurveTo(.195,.553,.195,.429);
+    grip.lineTo(.195,-.429);
+    grip.quadraticCurveTo(.195,-.553,.072,-.553);
+    grip.lineTo(0,-.553);
+    grip.lineTo(0,-.461);
+    grip.lineTo(.045,-.461);
+    grip.quadraticCurveTo(.102,-.461,.102,-.4);
+    grip.lineTo(.102,.4);
+    grip.quadraticCurveTo(.102,.461,.045,.461);
+    grip.lineTo(0,.461);
+    grip.closePath();
+    const handle = new T.ExtrudeGeometry(grip, {
+      depth: .107, bevelThickness: .014, bevelSize: .013, bevelSegments: 4, curveSegments: 10,
+    });
+    handle.rotateY(-Math.PI / 2);
+    attach(chassis, new T.Mesh(handle,nickel), [x+.053,-.027,2.792]);
+    return panel;
+  });
+  box(chassis, led, [.147,.016,.02], [1.804,.601,2.789], .007);
+  const light = glow(chassis, [1.804,.601,2.819], .353,.18,0xad70ff,.28);
   const mainboard = node(chassis, 0,-.52,-.193);
   box(mainboard,board,[3.24,.06,4.57],[0,0,0],.019);
   boardDetails(mainboard,3.24,4.57,173);
@@ -147,8 +204,9 @@ export function createServer(): Assembly {
   const guide = guides(root,1.485,1.856);
   return {
     root,
-    anchors: [node(cover,-.68,.734,1.32),node(cards[2],0,.49,.93),node(chassis,1.86,.476,2.718)],
-    pose(spread, seconds) {
+    surfaces: { intake, lid, sides, exhaust },
+    anchors: [node(cover,-.68,.734,1.32),node(cards[2],0,.49,.93),node(chassis,1.804,.601,2.789)],
+    pose(spread: number, seconds: number, _local = 0) {
       cover.position.y = 1.28 * spread;
       chassis.position.y = -1.34 * spread;
       const offset = smooth(.08,1,spread);
