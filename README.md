@@ -17,7 +17,7 @@ Open [localhost:3000](http://localhost:3000). The landing page requires no accou
 
 - **Menu** links to the main sections. The page uses normal browser scrolling, including touch gestures. The TETRAPOD wordmark returns to the top.
 - **Our products** opens a profile when you select an image. Use the thumbnails, horizontal swipes or arrow keys to change views in the GPU AC gallery.
-- **sLLM Mini Box** appears after the product grid and inside the server profile. Drag to rotate the server, switch viewpoints or lift the cover to inspect the GPU modules.
+- **sLLM Mini Box** appears after the product grid and inside the server profile. Drag to orbit the server. Lift the lid, then choose the GPU, cooler, DDR5 or rear connectors. The image gallery includes the open chassis, component close-ups, rear power modules and a rack installation.
 - **City to silicon** follows one purchasing request from the city skyline through a fictional workplace and underground data hall. The camera moves with the scroll position.
 - **Explore the system** opens detailed views from the menu, product grid or profiles. In the 3D tour, the four arm markers on the sculpture link to the same views. The named links below the sculpture are an alternative on small screens.
 - **3D tour** starts with an inset viewport that opens into the mountain scene. Scroll through the four products or jump to a numbered stop. Select an object or its layer button to separate and reassemble the parts. Continue scrolling or use the skip link to reach the pilot planner.
@@ -29,7 +29,7 @@ Open [localhost:3000](http://localhost:3000). The landing page requires no accou
 
 Scroll forward or backward to travel from an airliner cabin to a single silicon atom. The bottom row jumps to eight chapters. The arrow buttons visit individual viewpoints. With a control focused, use the left and right arrow keys. The side dots select views within a chapter. **Skip visit** goes directly to the next section.
 
-At the AX Software desk, choose **Read the draft** for a larger localized example. The fictional order and ledger show different quantities. A human reviewer must check the receiving log. The visit follows a commercial GPU in the proposed Mini Box server. The final magnifications illustrate semiconductor concepts. Open the GPU AC link for a separate tour of fixed weights in silicon.
+The Office stop opens above the two-level atrium. Continue to the purchasing desk and monitor. At the AX Software desk, choose **Read the draft** for a larger localized example. The fictional order and ledger show different quantities. A human reviewer must check the receiving log. The visit follows a commercial GPU in the proposed Mini Box server. The final magnifications illustrate semiconductor concepts. Open the GPU AC link for a separate tour of fixed weights in silicon.
 
 The visit runs in real time in Three.js. If the graphics context is unavailable, a short summary keeps the AX draft and the link to the next section accessible. Reduced motion selects fixed views. See [the production notes](docs/campus.md) for the eight production passes and source assets.
 
