@@ -1,6 +1,6 @@
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { grain, release, smooth, studio } from "../../world/kit";
+import { grain, release, smooth } from "../../world/kit";
 import { descend, enter, type CampusFrame, type Shot } from "./camera";
 import { district, horizon } from "./district";
 import { flight } from "./flight";
@@ -11,6 +11,7 @@ import { rackAssembly } from "./extraction";
 import { siliconPaths } from "./circuits";
 import { crystal } from "./crystal";
 import { optics } from "./lens";
+import { reflectionFields } from "./lighting";
 
 export type { CampusFrame } from "./camera";
 
@@ -45,6 +46,10 @@ export function createCampus(canvas: HTMLCanvasElement) {
     canvas,alpha:false,antialias:false,stencil:false,powerPreference:"high-performance",
   });
   renderer.outputColorSpace = T.SRGBColorSpace;
+  // Scene targets stay linear. The final lens pass applies the display transform once.
+  renderer.toneMapping = T.AgXToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
   const lens = optics(renderer);
   const tower = stage(1320), office = stage(1320), hall = stage(120);
   const chip = stage(270), lattice = stage(63);
@@ -55,6 +60,7 @@ export function createCampus(canvas: HTMLCanvasElement) {
   const loader = new GLTFLoader();
   let closed = false;
   let first: Promise<void> | undefined;
+  let releaseFields: (() => void) | undefined;
   let aspect = 1;
   let draw: ((frame: Shot,language: CampusFrame["language"]) => void) | undefined;
   let screen: ReturnType<typeof studioOffice> | undefined;
@@ -99,28 +105,26 @@ export function createCampus(canvas: HTMLCanvasElement) {
     if (closed) return;
     sky.mapping = T.EquirectangularReflectionMapping;
     sky.wrapS = T.RepeatWrapping;
-    const field = grain(), reflection = studio();
+    const field = grain();
     field.repeat.set(2,8);
     textures.add(field);
-    textures.add(reflection);
     horizon(tower.scene,sky);
     horizon(office.scene,sky);
-    hall.scene.environment = chip.scene.environment = reflection;
-    const traffic = district(tower.scene,office.scene,sky);
+    releaseFields = reflectionFields(renderer,hall.scene,chip.scene);
+    const traffic = district(tower.scene,office.scene,sky,building);
     const clouds = flight(tower.scene,cloud);
     const outdoors = facade(tower.scene,building,visitor);
-    const glazing = portal(tower.scene,[0,66.62,9.41],4.72,2.76,lens.secondary.texture);
+    const glazing = portal(tower.scene,[0,66.62,9.41],4.72,2.76,lens.secondary.texture,sky);
     screen = studioOffice(office.scene,room);
     const inside = screen;
     const core = serviceCore(hall.scene);
     const underground = dataHall(hall.scene,aisle);
-    const extract = rackAssembly(hall.scene,lens.secondary.texture);
+    const extract = rackAssembly(hall.scene,lens.secondary.texture,field,textures);
     const traces = siliconPaths(chip.scene,field);
     const atoms = crystal(lattice.scene,field);
     detached.clear();
 
-    // Compile while the photo plate is still on screen. Material programs
-    // must be warmed against the linear target used by the final renderer.
+    // Compile against the actual scene target before exposing the first frame.
     for (const part of sets) {
       if (closed) return;
       renderer.setRenderTarget(lens.primary);
@@ -186,7 +190,13 @@ export function createCampus(canvas: HTMLCanvasElement) {
   function releaseAll() {
     draw=undefined;
     screen?.dispose();
-    for (const {scene} of sets) release(scene);
+    for (const {scene} of sets) {
+      scene.traverse(object => {
+        if (object instanceof T.Light) object.dispose();
+      });
+      release(scene);
+    }
+    releaseFields?.();
     detached.forEach(release);
     detached.clear();
     textures.forEach(disposeTexture);
@@ -204,7 +214,7 @@ export function createCampus(canvas: HTMLCanvasElement) {
       if (closed || width<=0 || height<=0) return;
       aspect = width/height;
       // One primary buffer, a second only for projected apertures and
-      // handoffs, plus the quarter-resolution optical spill buffer.
+      // handoffs, plus a single-channel, half-resolution contact pass.
       const limit = width<820 ? 1_024_000:2_080_000;
       const scale = Math.min(Math.max(.5,dpr),1.83,Math.sqrt(limit/(width*height)));
       const w = Math.max(1,Math.round(width*scale));

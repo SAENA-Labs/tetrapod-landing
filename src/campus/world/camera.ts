@@ -52,6 +52,7 @@ export function aim(
   camera.fov = fov;
   camera.position.set(...eye);
   camera.lookAt(...target);
+  camera.focus = Math.hypot(target[0]-eye[0],target[1]-eye[1],target[2]-eye[2]);
   if (roll) camera.rotateZ(roll);
   // Optical rise instead of pitching a wide-angle camera up a tower.
   if (lift) camera.setViewOffset(aspect,1,0,-lift,aspect,1);

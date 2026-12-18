@@ -1,130 +1,157 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { createServer } from "../../world/hardware";
-import { alloy, attach, box, lerp, node, random, repeat, smooth, strokes } from "../../world/kit";
+import { alloy, attach, box, lerp, node, random, repeat, smooth } from "../../world/kit";
+import { boardMask, brushedFinish, silicon } from "./board";
 import { curve, type Shot } from "./camera";
 import { portal } from "./portal";
 
-function silicon() {
-  // A field of speculative logic blocks, not a reproduction of a mask.
-  return new T.ShaderMaterial({
-    vertexShader: `
-      varying vec2 tex;
-      varying vec3 looking;
-      void main(){
-        tex = uv;
-        vec4 mv = modelViewMatrix*vec4(position,1.);
-        looking = -mv.xyz;
-        gl_Position = projectionMatrix*mv;
-      }`,
-    fragmentShader: `
-      varying vec2 tex;
-      varying vec3 looking;
-      float line(float z,float stride) {
-        float w = z*stride;
-        float aa = min(.45,fwidth(w));
-        return 1.-smoothstep(.02,.061+aa,abs(fract(w)-.5));
-      }
-      void main() {
-        vec2 t = abs(tex-.5);
-        float zone = step(.385,t.y) + step(.379,t.x);
-        vec2 b = t * mix(vec2(10.,12.5),vec2(30.,8.),min(zone,1.));
-        vec2 gap = min(fract(b),1.-fract(b));
-        float n = fract(sin(dot(floor(b),vec2(89.51,71.1)))*738.56);
-        float film = dot(normalize(looking),normalize(vec3(.41,.39,.8)));
-        float beam = .73*tex.x + .51*tex.y;
-        vec3 spectrum = .5+.5*cos(vec3(1.,1.08,1.16)*(film+beam*.27)*38.);
-        float trace = line(t.y,170.)+.32*line(t.x,140.);
-        float buses = line(t.x,31.)+.86*line(t.y,19.);
-        float edge = 1.-smoothstep(.007,.031,min(gap.x,gap.y));
-        float flare = pow(max(0.,1.-abs(beam+film*.57-1.03)),10.);
-        vec3 c = vec3(.056,.033,.12) + spectrum * (.07+.14*n+.159*trace);
-        c += vec3(.26,.27,.34)*edge + .082*buses + flare*vec3(.56,.48,.85);
-        c *= .74+.33*step(.015,t.x);
-        gl_FragColor = vec4(c,1.);
-      }`,
-  });
-}
-
-function electronics(board: T.Group) {
-  const substrate = alloy(0x10302c,.49,.33);
-  const black = alloy(0x17181f,.43,.31);
-  const silver = alloy(0xd1d2dd,.21,.81);
-  const pads = alloy(0xceb594,.32,.39);
-  const gold = alloy(0xe3b663,.22,.91);
-  const vapor = alloy(0xc68854,.27,.78);
+function electronics(board: T.Group, grain: T.Texture, brush: T.Texture, mask: T.Texture) {
+  const substrate = alloy(0x10312b,.56,.21);
+  const black = alloy(0x1b1e20,.69,.11);
+  const silver = alloy(0xc3c6c8,.29,.88);
+  const pads = alloy(0xbaa482,.38,.39);
+  const gold = alloy(0xd2aa57,.28,.91);
+  const vapor = alloy(0xc28256,.31,.87);
+  silver.roughnessMap = vapor.roughnessMap = brush;
+  black.roughnessMap = grain;
   const rng = random(62472);
-  box(board,substrate,[3.325,.813,.046],[0,0,-.074],.018);
-  box(board,substrate,[1.461,.092,.046],[-.48,-.437,-.074],.009);
-  repeat(board,new T.BoxGeometry(.018,.073,.01),gold,54,(part,i)=>{
-    part.position.set(-1.19+i*.0267,-.441,-.045);
+  box(board,substrate,[3.325,.813,.046],[0,0,-.074],.008);
+  const lacquer = new T.MeshStandardMaterial({ map:mask,roughness:.48,metalness:.27 });
+  attach(board,new T.Mesh(new T.PlaneGeometry(3.31,.802),lacquer),[0,0,-.0506]);
+  box(board,substrate,[1.461,.092,.046],[-.48,-.437,-.074],.006);
+  repeat(board,new T.BoxGeometry(.018,.073,.01),gold,53,(part,i)=>{
+    part.position.set(-1.19+(i+(i>8 ? 1:0))*.0267,-.441,-.048);
   });
-  const routes: number[] = [];
-  for (let i=0;i<98;i++) {
-    const side = i%2 ? -1:1;
-    const y = (i%49-24)*.0131;
-    const x = (.31+rng()*.32)*side;
-    const y2 = y*(.84+.26*rng());
-    routes.push(.186*side,y,-.049,x,y,-.049,
-      x,y,-.049,x+Math.abs(y2-y)*side,y2,-.049,
-      x+Math.abs(y2-y)*side,y2,-.049,1.58*side,y2,-.049);
-  }
-  strokes(board,routes,0x9d784b,.65);
-  repeat(board,new T.BoxGeometry(.212,.171,.073),black,24,(part,i) => {
-    part.position.set((.478+Math.floor((i%12)/3)*.252)*(i<12 ? 1:-1),((i%3)-1)*.226,-.009);
-  });
-  repeat(board,new T.BoxGeometry(.023,.012,.016),silver,149,(part,i) => {
-    part.position.set((rng()-.5)*3.18,(i%2 ? 1:-1)*(.343+rng()*.041),-.039);
-  });
-  repeat(board,new T.CylinderGeometry(.031,.031,.09,12),silver,40,(part,i) => {
+
+  // Registers, terminations and fine-pitch ceramic bypass capacitors.
+  const memory = (part: T.Object3D,i:number) => {
+    part.position.set((.476+Math.floor((i%12)/3)*.251)*(i<12 ? 1:-1),((i%3)-1)*.224,-.029);
+  };
+  repeat(board,new RoundedBoxGeometry(.209,.17,.039,1,.004),black,24,memory);
+  repeat(board,new T.CylinderGeometry(.006,.006,.001,10),alloy(0x696961,.62,.13),24,(part,i)=>{
+    memory(part,i);
     part.rotation.x = Math.PI/2;
-    part.position.set((i<20 ? 1:-1)*(1.405+.12*(i%2)),(Math.floor(i%20/2)-4.5)*.077,-.002);
+    part.position.x -= .086;
+    part.position.y += .068;
+    part.position.z = -.009;
+  });
+  const ceramics = (part: T.Object3D,i:number) => {
+    const channel = Math.floor(i/6);
+    part.position.set((channel%16-7.5)*.197+((i%6)-2.5)*.026,
+      (i<96 ? 1:-1)*.36,-.043);
+  };
+  repeat(board,new T.BoxGeometry(.018,.035,.014),silver,192,ceramics);
+  repeat(board,new T.BoxGeometry(.0185,.021,.015),pads,192,ceramics);
+  const choke = (part:T.Object3D,i:number) => {
+    part.position.set((i<20 ? 1:-1)*(1.389+.104*(i%2)),(Math.floor(i%20/2)-4.5)*.069,.001);
+    part.rotation.x = Math.PI/2;
+  };
+  repeat(board,new T.CylinderGeometry(.029,.029,.093,16),silver,40,choke);
+  repeat(board,new T.CylinderGeometry(.027,.027,.011,16),black,40,(part,i)=>{
+    choke(part,i);
+    part.position.z+=.037;
+  });
+  repeat(board,new T.BoxGeometry(.035,.002,.002),alloy(0x4d5251),40,(part,i)=>{
+    choke(part,i);
+    part.rotation.set(0,0,rng()*Math.PI);
+    part.position.z+=.047;
   });
 
   const packageRoot = node(board,0,0,0);
-  box(packageRoot,black,[.655,.652,.074],[0,0,-.01],.016);
-  box(packageRoot,silver,[.611,.608,.051],[0,0,.039],.014);
-  box(packageRoot,substrate,[.575,.571,.023],[0,0,.071],.009);
-  box(packageRoot,silver,[.307,.308,.017],[0,0,.091],.006);
-  box(packageRoot,black,[.301,.301,.031],[0,0,.114],.007);
+  box(packageRoot,black,[.657,.653,.074],[0,0,-.01],.007);
+  box(packageRoot,silver,[.619,.614,.045],[0,0,.038],.007);
+  box(packageRoot,substrate,[.575,.571,.023],[0,0,.071],.004);
+  box(packageRoot,silver,[.311,.309,.017],[0,0,.091],.003);
+  box(packageRoot,black,[.299,.299,.031],[0,0,.114],.002);
   attach(packageRoot,new T.Mesh(new T.PlaneGeometry(.293,.293),silicon()),[0,0,.13]);
-  for (const [size,z,material] of [
-    [[.019,.053,.015],.094,silver],
-    [[.018,.031,.017],.095,pads],
-  ] as const) {
-    repeat(packageRoot,new T.BoxGeometry(size[0],size[1],size[2]),material,68,(part,i) => {
-      const across = i<34;
-      const d = ((i%17)-8)*.0235;
-      const sign = Math.floor(i/17)%2 ? 1:-1;
-      part.position.set(across ? d:sign*.221,across ? sign*.221:d,z);
-      part.rotation.z = across ? 0:Math.PI/2;
-    });
-  }
+  const bridge = (part:T.Object3D,i:number) => {
+    const row = Math.floor(i/21), sign = row%2 ? 1:-1;
+    const d = (i%21-10)*.0187;
+    part.position.set(row<2 ? d:sign*.221,row<2 ? sign*.221:d,.091);
+    part.rotation.z = row<2 ? 0:Math.PI/2;
+  };
+  repeat(packageRoot,new T.BoxGeometry(.014,.048,.016),silver,84,bridge);
+  repeat(packageRoot,new T.BoxGeometry(.0142,.027,.017),pads,84,bridge);
+  repeat(packageRoot,new T.SphereGeometry(.0067,6,4),silver,20*20,(part,i)=>{
+    part.position.set((i%20-9.5)*.029,(Math.floor(i/20)-9.5)*.029,-.052);
+  });
   repeat(packageRoot,new T.CylinderGeometry(.011,.011,.004,12),gold,4,(part,i)=>{
     part.position.set(i%2 ? .253:-.253,i<2 ? .253:-.253,.084);
     part.rotation.x = Math.PI/2;
   });
 
   const thermal = node(board,0,0,0);
-  box(thermal,vapor,[2.41,.691,.031],[0,0,.154],.014);
-  box(thermal,alloy(0x4c494a),[.58,.583,.017],[0,0,.134],.007);
-  repeat(thermal,new T.BoxGeometry(.018,.672,.044),vapor,71,(part,i) => {
-    part.position.set((i-35)*.0336,0,.181);
+  const sink = node(thermal,0,0,0);
+  box(thermal,vapor,[2.51,.693,.026],[0,0,.155],.009);
+  box(thermal,alloy(0x635f5b,.68,.09),[.38,.38,.013],[0,0,.136],.006);
+  box(sink,silver,[2.56,.71,.009],[0,0,.174],.004);
+  repeat(sink,new T.BoxGeometry(.008,.696,.067),silver,109,(part,i) => {
+    part.position.set((i-54)*.0234,0,.211);
   });
-  return { packageRoot, thermal };
+  repeat(thermal,new T.CylinderGeometry(.015,.015,2.47,12),vapor,4,(part,i) => {
+    part.rotation.z = Math.PI/2;
+    part.position.set(0,(i-1.5)*.149,.166);
+  });
+  return { packageRoot,thermal,sink };
+}
+
+function chassisDetails(server: ReturnType<typeof createServer>,brush:T.Texture) {
+  const rail = alloy(0x808589,.37,.88);
+  const shell = alloy(0x484c52,.44,.71);
+  const dark = alloy(0x151719,.59,.32);
+  shell.roughnessMap = rail.roughnessMap = brush;
+  const { lid,sides } = server.surfaces;
+  const tray = lid.parent!;
+  const slide = node(server.root,0,-.41,-2.54);
+  // The lid and sides use the same brushed finish. Retain shared materials
+  // on the server itself, including the visible nickel mounting ears.
+  lid.material = shell;
+  for (const side of sides) side.material = shell;
+  for (const side of [-1,1]) {
+    box(slide,rail,[.051,.184,4.91],[1.824*side,0,0],.014);
+    box(slide,dark,[.053,.059,4.83],[1.83*side,.012,-.019],.011);
+    box(slide,rail,[.041,.023,4.8],[1.86*side,.028,-.021],.006);
+    box(tray,dark,[.017,.002,5.04],[side*1.649,.719,0]);
+  }
+  const fastening = (part:T.Object3D,i:number) => {
+    part.position.set(i%2 ? 1.724:-1.724,.719,Math.floor(i/2)*1.219-2.438);
+  };
+  repeat(tray,new T.CylinderGeometry(.029,.039,.008,14),rail,10,fastening);
+  repeat(tray,new T.BoxGeometry(.036,.002,.008),dark,20,(part,i)=>{
+    fastening(part,i%10);
+    part.rotation.y = (i>9 ? Math.PI/2 : 0)+i*.096;
+    part.position.y+=.0045;
+  });
+  // Service sticker and a machine-readable strip under the lid catches.
+  box(tray,alloy(0xb0b1ad,.75,.04),[.74,.003,.378],[-.971,.72,.732]);
+  repeat(tray,new T.BoxGeometry(.006,.001,.111),dark,38,(part,i)=>{
+    part.scale.x=1+.45*Math.sin(i*3.73);
+    part.position.set(-1.273+i*.016,.722,.814);
+  });
+  repeat(tray,new T.BoxGeometry(.57,.001,.008),dark,4,(part,i)=>{
+    part.scale.x = 1-.117*i;
+    part.position.set(-.988-.033*i,.722,.593+i*.035);
+  });
+  return slide;
 }
 
 const magnification = curve([6.28,.61],[6.42,.55],[6.61,.394],[6.82,.209],[7,.101],
   [7.18,.048],[7.34,.018],[7.54,.0081],[7.64,.0068]);
 const optical = curve([6.27,45],[6.57,38],[7,43],[7.57,51]);
 
-// The rack, case, GPU and die share a single transform hierarchy. The
-// exposed PCB belongs to the third installed card. This is independent of
-// both the separate fanless accelerator and the research ASIC experience.
-export function rackAssembly(scene: T.Scene, next: T.Texture) {
+// The third installed commercial card stays in the chassis hierarchy as it
+// clears the rack, rolls open, and separates into the thermal and logic layers.
+export function rackAssembly(scene:T.Scene,next:T.Texture,grain:T.Texture,textures:Set<T.Texture>) {
   const server = createServer();
   const root = server.root;
   root.scale.setScalar(.12);
   scene.add(root);
+  const brush = brushedFinish();
+  const mask = boardMask();
+  textures.add(brush);
+  textures.add(mask);
+  const slide = chassisDetails(server,brush);
   const card = server.anchors[1].parent!;
   const slot = card.position.clone();
   const cover = new T.Group();
@@ -132,28 +159,42 @@ export function rackAssembly(scene: T.Scene, next: T.Texture) {
   card.add(cover);
   const board = node(card,0,0,0);
   board.rotation.y = Math.PI/2;
-  const { packageRoot, thermal } = electronics(board);
+  const { packageRoot,thermal,sink } = electronics(board,grain,brush,mask);
   const reveal = portal(packageRoot,[0,0,.1307],.293,.293,next);
   const point = new T.Vector3();
   const view = new T.Vector3();
   const frame = new T.PerspectiveCamera();
   const reflection = attach(scene,new T.PointLight(0xffefda,0,.78,2));
+  root.traverse(item => {
+    if (item instanceof T.Mesh && item.material instanceof T.MeshStandardMaterial) {
+      item.receiveShadow = true;
+      item.castShadow = !(item instanceof T.InstancedMesh);
+    }
+  });
+  const guide = root.children.find(child => child instanceof T.LineSegments);
 
   return (camera: T.PerspectiveCamera, {p,t,x,y,aspect}: Shot) => {
     root.visible = p > 4.44;
     const rack = smooth(5.36,5.68,p);
-    const open = smooth(5.66,6.04,p);
+    const open = smooth(5.72,6.04,p);
     const take = smooth(6.018,6.39,p);
     const slip = smooth(6.26,6.56,p);
     const peel = smooth(6.38,6.69,p);
     const expose = smooth(6.49,6.84,p);
+    const roll = smooth(6.29,6.59,p)*(1-smooth(6.74,7.06,p));
     root.position.set(0,1.2,lerp(-.3245,.565,rack));
     server.pose(open,t);
+    if (guide) guide.visible=false;
+    slide.visible = rack>.04;
+    slide.position.z = lerp(-1.57,-3.2,rack);
+    slide.position.y = -.41-1.34*open;
     card.position.z = slot.z + 3.93*take;
     card.position.y += .06*take;
+    card.rotation.z = roll*1.09;
     board.visible = take > 0;
-    cover.position.set(.031*slip,1.52*slip,-.61*slip);
-    thermal.position.set(-.13*peel,.961*peel,.29*peel);
+    cover.position.set(-.949*slip,-.239*slip,-.61*slip);
+    thermal.position.set(-.084*peel,.17*peel,.759*peel);
+    sink.position.z = .26*smooth(6.31,6.6,p);
     packageRoot.position.z = .059*expose;
     reveal(smooth(7.06,7.375,p),1-smooth(7.1,7.39,p));
     reflection.position.set(.34,1.51,.97);
@@ -162,14 +203,15 @@ export function rackAssembly(scene: T.Scene, next: T.Texture) {
     if (p < 6.25) return point;
     const portrait = 1-smooth(.52,1.64,aspect);
     const focus = smooth(6.25,6.59,p);
-    const straight = smooth(6.48,7.52,p);
+    const straight = smooth(6.92,7.52,p);
     const d = magnification(p) * (1+portrait*lerp(.21,.5,smooth(6.66,7,p)));
     packageRoot.localToWorld(point.set(0,0,.1307));
-    view.set(d,d*(lerp(.235,.069,straight)-y*.057),d*(lerp(.364,.079,straight)+x*.089));
+    view.set(d,d*(lerp(.627,.069,straight)-y*.057),d*(lerp(.492,.079,straight)+x*.089));
     frame.position.copy(point).add(view);
     frame.lookAt(point);
     camera.position.lerp(frame.position,focus);
     camera.quaternion.slerp(frame.quaternion,focus);
+    camera.focus = lerp(camera.focus,view.length(),focus);
     camera.near = lerp(.011,.00025,smooth(6.67,7.13,p));
     camera.far = lerp(120,4.8,smooth(6.72,7.17,p));
     camera.fov = lerp(camera.fov,optical(p) + portrait*(27-22*straight),focus);
