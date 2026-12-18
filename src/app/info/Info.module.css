@@ -172,3 +172,8 @@
   .colophon { font-size: 14px; grid-template-columns: 1fr; padding-block: 25px max(30px, env(safe-area-inset-bottom)); }
   .back { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; }
 }
+
+@media print {
+  .paper { display: block; min-height: 0; background: white; }
+  .masthead, .skip, .paper:has(main[data-policy]) .foot { display: none; }
+}
