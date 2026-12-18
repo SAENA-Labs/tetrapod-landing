@@ -234,7 +234,7 @@ export function commuters(parent: T.Group) {
   ],8,.45).tube(0x523231,[.128,.721,.265],[0,1.368,.222],.018)
     .tube(0x523231,[-.118,.721,.265],[0,1.368,.222],.018));
   // Both sides of a limb use the same underlying mesh.
-  const pair = (mesh: T.InstancedMesh)=>{
+  const pair = (mesh: ReturnType<typeof moving>) => {
     const other = instances(parent,mesh.geometry,mesh.material,people.length);
     return [mesh,other];
   };

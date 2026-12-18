@@ -20,13 +20,13 @@ function solderMask(parent:T.Group) {
   c.fillStyle="#26272b";
   c.fillRect(-1.7,-2.52,3.4,4.68);
   const rng=random(416);
-  function land(x:number,z:number) {
+  const land = (x:number,z:number) => {
     c.fillStyle="#77746b";
     c.beginPath(); c.arc(x,z,.0048,0,tau); c.fill();
     c.fillStyle="#151517";
     c.beginPath(); c.arc(x,z,.0028,0,tau); c.fill();
-  }
-  function bundle(x:number,z:number,run:number,offset:number,count:number) {
+  };
+  const bundle = (x:number,z:number,run:number,offset:number,count:number) => {
     const s=Math.sign(run);
     for (let i=0;i<count;i++) {
       const dx=.012*i;
@@ -42,7 +42,7 @@ function solderMask(parent:T.Group) {
       c.stroke();
       land(start+offset,z+run);
     }
-  }
+  };
   for (let i=0;i<4;i++) {
     const x=-1.415+.44*i;
     bundle(x-.191,-2.435,2.33,.105,12);
