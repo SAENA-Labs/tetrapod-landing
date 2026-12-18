@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { company, contact } from "@/ui/company";
-import Lock from "./Lock";
 import s from "./Trust.module.css";
 
 export const metadata: Metadata = {
@@ -84,7 +84,15 @@ export default function TrustAndSafety() {
           <p>What stays in your browser, what you choose to share and where a person checks the work.</p>
           <a className={s.guidelines} href="/info/guidelines">Community Guidelines <Arrow /></a>
         </div>
-        <div className={s.sculpture} aria-hidden="true"><Lock /></div>
+        <Image
+          className={s.sculpture}
+          src="/photography/trust-crystal.webp"
+          alt=""
+          width={1536}
+          height={1024}
+          sizes="(max-width: 479px) 96vw, (max-width: 635px) 460px, (max-width: 820px) 52vw, (max-width: 1410px) 48vw, 678px"
+          preload
+        />
       </div>
       <nav className={s.topics} aria-label="Trust and safety topics">
         {topics.map(({id, title}) => <a key={id} href={"#" + id}>{title}</a>)}

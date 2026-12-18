@@ -7,9 +7,8 @@
 }
 .hero {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
   align-items: center;
-  gap: 2%;
   padding-block: clamp(18px, 1.65vw, 30px) clamp(26px, 3vw, 55px);
 }
 .hero h1 {
@@ -43,8 +42,16 @@
 .guidelines svg, .mail svg { transition: transform .24s; }
 .guidelines:hover { background: var(--info-violet); }
 .guidelines:hover svg, .mail:hover svg { transform: translate(2px, -2px); }
-.sculpture { width: 98%; justify-self: end; }
-.sculpture > svg { width: 100%; height: auto; overflow: visible; }
+.sculpture {
+  display: block;
+  justify-self: center;
+  width: 108%;
+  max-width: none;
+  height: auto;
+  mix-blend-mode: multiply;
+  /* Keep the crystal and its contact shadow intact above the floor reflection. */
+  mask-image: linear-gradient(to bottom, #000 95%, #000e 96%, #0002 99%, transparent);
+}
 .topics {
   display: flex;
   flex-wrap: nowrap;
@@ -112,7 +119,7 @@
   .entries > div { grid-template-columns: 1fr; gap: 7px; }
 }
 @media (max-width: 820px) {
-  .hero { padding-block: 38px 34px; gap: 0; }
+  .hero { padding-block: 38px 34px; }
   .hero p { max-width: 36ch; }
   .topics { gap: 28px; }
   .topics a { min-height: 53px; }
@@ -121,10 +128,10 @@
   .lead h2 { font-size: clamp(29px, 4.8vw, 34px); }
 }
 @media (max-width: 635px) {
-  .hero { grid-template-columns: 1fr; gap: 28px; padding-block: 43px 19px; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 43px 19px; }
   .hero p { max-width: 32ch; font-size: 17px; }
   .guidelines { min-height: 44px; margin-top: 26px; }
-  .sculpture { width: min(85%, 330px); justify-self: center; }
+  .sculpture { width: min(96vw, 460px); }
   .lead p { max-width: 44ch; }
   .entries > div { grid-template-columns: 1fr; gap: 7px; }
   .entries dd { font-size: 16px; }
@@ -134,6 +141,7 @@
   .trust { width: 100%; padding-block-end: 30px; }
   .hero, .topic { display: block; padding: 0; }
   .hero { display: grid; grid-template-columns: 1fr 110pt; }
+  .sculpture { width: 100%; }
   .topics, .guidelines { display: none; }
   .topic { margin-top: 24px; break-inside: avoid; }
   .hero p, .lead p { margin-block: 7px; max-width: none; font-size: 11pt; }
