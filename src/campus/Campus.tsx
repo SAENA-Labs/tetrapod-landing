@@ -62,14 +62,27 @@ function Draft({ lang, close }: { lang: Locale; close: () => void }) {
 
 export function Campus({ lang, paused, explore }: Props) {
   const [draft, setDraft] = useState(false);
-  const { frame, canvas, stills, status, index, photos, setPhotos, jump } = useCampus(lang, paused || draft);
+  const { frame, canvas, status, index, jump } = useCampus(lang, paused || draft);
   const t = captions[lang];
   const p = stops[index], group = groupOf(p);
   const [kicker, title, body] = t.paragraphs[index];
   const [destination, arrival, welcome] = t.paragraphs[stops.indexOf(0)];
   const subviews = stops.filter(stop => groupOf(stop) === group);
-  const noWebGL = status === "unavailable";
-  const isPhoto = photos || status === "loading";
+  const loading = status === "loading";
+  if (status === "unavailable") {
+    return (
+      <section id="campus" className={s.rail} aria-labelledby="campus-title">
+        <div className={s.summary}>
+          <p role="status">{t.unavailable}</p>
+          <h2 id="campus-title">{t.title}</h2>
+          <p>{t.summary}</p>
+          <button className={s.link} onClick={() => setDraft(true)} aria-haspopup="dialog">{t.draft} ↗</button>
+          <a href="#review">{t.continue} <span aria-hidden="true">↘</span></a>
+        </div>
+        {draft && <Draft lang={lang} close={() => setDraft(false)} />}
+      </section>
+    );
+  }
   const last = index === stops.length - 1;
   const next = () => {
     if (!last) jump(stops[index + 1]);
@@ -81,18 +94,23 @@ export function Campus({ lang, paused, explore }: Props) {
     <section id="campus" className={s.rail} style={{ height: (span + 1) * 100 + "svh" }}
       aria-labelledby="campus-title">
       <h2 id="campus-title" className="sr-only">{t.title}</h2>
-      <div ref={frame} className={s.stage} data-photo={isPhoto} data-district={group}
+      <div ref={frame} className={s.stage} data-loading={loading} data-district={group}
         data-hero={p === 0} data-screen={p === 3}
         onKeyDown={event => {
           if (event.ctrlKey || event.metaKey || event.altKey || draft) return;
           if (event.key === "ArrowRight") { event.preventDefault(); next(); }
           if (event.key === "ArrowLeft") { event.preventDefault(); back(); }
         }}>
-        <div ref={stills} className={s.plates} aria-hidden="true" />
+        {loading && (
+          <div className={s.loading} role="status">
+            <Bouncy size={34} color="#efe8fd"/>
+            {t.loading}
+          </div>
+        )}
         <canvas ref={canvas} className={s.world} aria-hidden="true" />
         <div className={s.graduation} aria-hidden="true"><i /></div>
 
-        <div className={s.welcome} inert={p !== 0}>
+        <div className={s.welcome} inert={loading || p !== 0}>
           <div className={s.intro}>
             <p className={s.kicker}><i />{destination}</p>
             <h3>{arrival}</h3>
@@ -120,10 +138,10 @@ export function Campus({ lang, paused, explore }: Props) {
           </aside>
         </div>
 
-        {p === -4 && (
+        {!loading && p === -4 && (
           <button className={s.start} onClick={next}>{t.start} <Arrow /></button>
         )}
-        {p > 0 && (
+        {!loading && p > 0 && (
           <div className={s.caption} key={p}>
             <p className={s.kicker}><i />{kicker}</p>
             <h3>{title}</h3>
@@ -141,17 +159,6 @@ export function Campus({ lang, paused, explore }: Props) {
           {title}. {body}
         </div>
         <div className={s.controls}>
-          <div className={s.mode} role="group" aria-label={t.mode}>
-            {!noWebGL && (
-              <button aria-pressed={!photos} onClick={() => setPhotos(false)}>3D</button>
-            )}
-            <button aria-pressed={photos} disabled={noWebGL} onClick={() => setPhotos(true)}>{t.photos}</button>
-            {status === "loading" && !photos && (
-              <span className={s.loading} role="status" aria-label={t.loading}>
-                <Bouncy size={30} color="#efe8fd"/>
-              </span>
-            )}
-          </div>
           <nav className={s.path} aria-label={t.title}>
             {chapters.map((point, i) => (
               <button key={point} onClick={() => jump(point)} aria-label={t.menu[i]}

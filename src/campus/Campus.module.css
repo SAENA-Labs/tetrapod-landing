@@ -18,7 +18,7 @@
   overflow: hidden;
   background: #080913;
 }
-.stage::before, .stage::after, .world, .plates, .welcome {
+.stage::before, .stage::after, .world, .welcome {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -45,24 +45,28 @@
   opacity: 1;
   transition: opacity .45s ease;
 }
-.stage[data-photo="true"] .world { opacity: 0; }
-.plates {
-  background: #080913;
-  z-index: -1;
-}
-.plates img, .plates canvas {
+.stage[data-loading="true"] :is(.world, .welcome) { opacity: 0; }
+.loading {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4em;
+  font-size: clamp(14px, 1.1vw, 20px);
+  pointer-events: none;
+  z-index: 3;
 }
-.plates canvas {
-  object-fit: contain;
-  background: #13131e;
-  padding: 16svh 11vw 16svh 33vw;
+.summary {
+  padding: clamp(40px, 7vw, 140px) var(--edge);
+  max-width: 60rem;
+  font-size: clamp(16px, 1.4vw, 22px);
+  line-height: 1.5;
 }
+.summary [role="status"] { font-size: .84em; color: #b9bcc7; }
+.summary h2 { font-size: clamp(26px, 3.2vw, 52px); line-height: 1.17; margin-block: .56em; }
+.summary a { margin-inline-start: 2em; text-underline-offset: .3em; }
 .graduation {
   position: absolute;
   left: var(--edge);
@@ -177,28 +181,18 @@
   justify-items: start;
   font-size: clamp(14px,1.11vw,21px);
 }
-.mode, .path, .move, .subviews, .move button, .start {
+.path, .move, .subviews, .move button, .start {
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.mode, .move button {
+.move button {
   border: 1px solid #ffffff5c;
   border-radius: 999px;
   background: #1316215c;
   backdrop-filter: blur(14px);
 }
-.mode { padding: 3px; position: relative; }
-.mode button {
-  height: 36px;
-  padding-inline: 1.12em;
-  border-radius: inherit;
-  transition: background .2s ease, color .2s ease;
-}
-.mode button[aria-pressed="true"] { background: white; color: #0a0c15; }
-.mode button:disabled { cursor: default; }
-.loading { position: absolute; left: calc(100% + 1em); top: 50%; transform: translateY(-50%); }
-.path { justify-self: center; gap: .35vw; }
+.path { grid-column: 2; justify-self: center; gap: .35vw; }
 .path button {
   position: relative;
   height: 44px;
@@ -236,7 +230,7 @@
 @media (hover: hover) {
   .path button:is(:hover,:focus-visible) .tooltip { translate: -50% 0; opacity: 1; }
 }
-.move { gap: .55em; justify-self: end; }
+.move { grid-column: -2; gap: .55em; justify-self: end; }
 .move button { width: 43px; height: 43px; transition: background .25s ease; }
 .move button:disabled { opacity: .34; cursor: default; }
 .move button:enabled:hover { background: #ffffff54; }
@@ -325,7 +319,6 @@
   }
   .stage::after { background: linear-gradient(0deg,#070716cc, transparent 66%); }
   .stage[data-district="0"]::before { background: linear-gradient(0deg,#090a14ee,transparent 36%); }
-  .plates canvas { padding: 12svh 2vw 36svh; }
   .intro, .caption {
     top: auto;
     left: var(--edge);
@@ -368,12 +361,9 @@
   .path { grid-row: 2; grid-column: 1/-1; width: 100%; }
   .path button { flex: 1; width: auto; height: 40px; }
   .move button { width: 40px; height: 40px; }
-  .mode button { font-size: 13px; height: 33px; }
-  .loading { left: calc(100% + .6em); }
 }
 @media (max-width: 360px) {
-  .move a, .mode button, .intro button { font-size: 11px; }
-  .loading { display: none; }
+  .move a, .intro button { font-size: 11px; }
 }
 @media (orientation: landscape) and (max-height: 620px) {
   .stage { --low: 8px; }
@@ -391,10 +381,11 @@
   .intro button { min-height: 34px; margin-top: 1em; }
   .welcome h3, .stage:lang(ko) .welcome h3 { font-size: 6svh; }
   .link { margin-top: 0; font-size: 12px; }
-  .mode button { padding-inline: .8em; height: 29px; }
-  .loading, .graduation { display: none; }
-  .plates canvas { padding: 9svh 6vw 9svh 39vw; }
+  .graduation { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rail { height: 1325svh !important; }
+  .rail:has(.stage) { height: 1325svh !important; }
+  .world { transition: none; }
+  .caption { animation: none; }
+  .loading > * { display: none; }
 }

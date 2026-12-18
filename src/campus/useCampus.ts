@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import type { Locale } from "../ui/catalog";
 import { clamp, curve, follower } from "../ui/motion";
 import { distanceAt, nearest, positionAt, span, stops } from "./route";
-import { makeSequence } from "./stills";
 
 type World = ReturnType<typeof import("./world").createCampus>;
 type Status = "loading" | "ready" | "unavailable";
@@ -10,11 +9,10 @@ type Status = "loading" | "ready" | "unavailable";
 export function useCampus(lang: Locale, paused: boolean) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const stills = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [index, setIndex] = useState(0);
-  const [photos, setPhotos] = useState(false);
-  const flags = useRef({ lang, paused, photos });
+  const unavailable = status === "unavailable";
+  const flags = useRef({ lang, paused });
   const wake = useRef<() => void>(() => {});
 
   function jump(p: number) {
@@ -29,24 +27,23 @@ export function useCampus(lang: Locale, paused: boolean) {
   }
 
   useEffect(() => {
-    flags.current = { lang, paused, photos };
+    flags.current = { lang, paused };
     wake.current();
-  }, [lang, paused, photos]);
+  }, [lang, paused]);
 
   useEffect(() => {
+    if (unavailable) return;
     const view = frame.current!;
     const surface = canvas.current!;
     const rail = view.parentElement!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const cursor = follower(), eyeX = follower(), eyeY = follower();
-    const sequence = makeSequence(stills.current!, invalidate);
     let world: World | undefined;
-    let gone = false, live = false, warmed = false, ready = false;
+    let gone = false, warmed = false, ready = false, painted = false;
     let visible = false, measure = true, dirty = true, snap = true;
     let width = 1, height = 1, range = 1;
     let target = 0, time = 0, gazeX = 0, gazeY = 0;
     let raf = 0, previous = 0, previousStep = -1, previousPos = -Infinity;
-    let uncover = 0;
 
     function request() {
       if (!raf && !gone && visible && !flags.current.paused && !document.hidden) raf = requestAnimationFrame(draw);
@@ -92,62 +89,54 @@ export function useCampus(lang: Locale, paused: boolean) {
     function draw(now: number) {
       raf = 0;
       if (gone || !visible || flags.current.paused || document.hidden) return;
-      const { lang: language, photos } = flags.current;
+      const { lang: language } = flags.current;
       const dt = previous ? Math.min((now - previous) / 1000, .067) : 0;
       previous = now;
       if (measure) {
         measure = false;
         target = span * clamp(-rail.getBoundingClientRect().top / range);
       }
-      const still = motion.matches;
+      const reduced = motion.matches;
       const fast = curve(.2, 2.1, Math.abs(target - cursor.value));
-      const distance = still || snap ? cursor.reset(target) : cursor.follow(target, dt, 14 + fast * 9);
+      const distance = reduced || snap ? cursor.reset(target) : cursor.follow(target, dt, 14 + fast * 9);
       snap = false;
       const p = positionAt(distance);
       const step = nearest(p);
-      const position = still ? stops[step] : p;
+      const position = reduced ? stops[step] : p;
       if (step !== previousStep) {
         previousStep = step;
         setIndex(step);
       }
       const changed = position !== previousPos || dirty;
       if (changed) {
-        const tower = still ? Number(position === 0) : curve(-.41,-.1,p) * (1 - curve(.21,.62,p));
+        const tower = reduced ? Number(position === 0) : curve(-.41,-.1,p) * (1 - curve(.21,.62,p));
         view.style.setProperty("--tower", tower.toFixed(4));
-        view.style.setProperty("--arrive", (still ? Number(position < -3.5) : 1 - curve(-3.99,-3.59,p)).toFixed(4));
+        view.style.setProperty("--arrive", (reduced ? Number(position < -3.5) : 1 - curve(-3.99,-3.59,p)).toFixed(4));
         view.style.setProperty("--travel", (100 * distance / span).toFixed(3) + "%");
         previousPos = position;
         dirty = false;
       }
-      const showWorld = !photos && ready && !!world;
-      if (live !== showWorld) {
-        live = showWorld;
-        clearTimeout(uncover);
-        if (showWorld) {
-          // Preserve the preceding frame until the first WebGL frame is visible.
-          uncover = window.setTimeout(sequence.release, 540);
-        }
-      }
-      if (showWorld && world) {
-        if (!still || changed) {
-          if (!still) time += dt;
-          try {
-            world.render({
-              progress: position,
-              language,
-              time: still ? 0 : time,
-              reducedMotion: still,
-              pointerX: still ? 0 : eyeX.follow(gazeX, dt, 8.5),
-              pointerY: still ? 0 : eyeY.follow(gazeY, dt, 8.5),
-            });
-          } catch {
-            fallback();
+      if (world && ready && (!reduced || changed)) {
+        if (!reduced) time += dt;
+        try {
+          world.render({
+            progress: position,
+            language,
+            time: reduced ? 0 : time,
+            reducedMotion: reduced,
+            pointerX: reduced ? 0 : eyeX.follow(gazeX, dt, 8.5),
+            pointerY: reduced ? 0 : eyeY.follow(gazeY, dt, 8.5),
+          });
+          if (!painted) {
+            painted = true;
+            setStatus("ready");
           }
+        } catch {
+          fallback();
+          return;
         }
-      } else if (changed) {
-        sequence.render(position, language, still);
       }
-      if (!still && (showWorld || distance !== target)) request();
+      if (!reduced && (ready || distance !== target)) request();
     }
 
     async function prepare() {
@@ -160,7 +149,6 @@ export function useCampus(lang: Locale, paused: boolean) {
         await world.prepare();
         if (gone || !world) return;
         ready = true;
-        setStatus("ready");
         invalidate();
       } catch {
         fallback();
@@ -196,7 +184,6 @@ export function useCampus(lang: Locale, paused: boolean) {
       gone = true;
       wake.current = () => {};
       cancelAnimationFrame(raf);
-      clearTimeout(uncover);
       nearby.disconnect();
       observing.disconnect();
       dimensions.disconnect();
@@ -207,10 +194,9 @@ export function useCampus(lang: Locale, paused: boolean) {
       surface.removeEventListener("webglcontextlost", fallback);
       view.removeEventListener("pointermove", look);
       view.removeEventListener("pointerleave", center);
-      sequence.release();
       world?.dispose();
     };
-  }, []);
+  }, [unavailable]);
 
-  return { frame, canvas, stills, status, index, photos: photos || status === "unavailable", setPhotos, jump };
+  return { frame, canvas, status, index, jump };
 }

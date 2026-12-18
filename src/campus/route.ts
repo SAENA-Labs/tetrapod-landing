@@ -49,8 +49,8 @@ type Captions = {
   back: string;
   skip: string;
   continue: string;
-  mode: string;
-  photos: string;
+  unavailable: string;
+  summary: string;
   loading: string;
   sub: string;
   draft: string;
@@ -70,8 +70,8 @@ export const captions: Record<Locale, Captions> = {
     back: "Previous view",
     skip: "Skip visit",
     continue: "Continue",
-    mode: "Display mode",
-    photos: "Photos",
+    unavailable: "The 3D view is unavailable.",
+    summary: "A buyer ordered 24 parts, but the ledger lists 22. An AI agent running on the company’s own servers flags the difference and suggests a check before approval.",
     loading: "Preparing the 3D view",
     sub: "Views in this chapter",
     draft: "Read the draft",
@@ -107,8 +107,8 @@ export const captions: Record<Locale, Captions> = {
     back: "이전 장면",
     skip: "건너뛰기",
     continue: "계속 보기",
-    mode: "화면 선택",
-    photos: "사진",
+    unavailable: "3D 화면을 불러올 수 없습니다.",
+    summary: "구매팀이 발주한 부품은 24개인데 원장에는 22개만 기록돼 있습니다. 사내 서버에서 실행되는 AI 에이전트가 이 차이를 발견하고, 담당자에게 결재 전에 입고 내역을 확인하라고 제안합니다.",
     loading: "3D 장면을 준비하고 있습니다",
     sub: "이 구간의 세부 장면",
     draft: "초안 읽기",
