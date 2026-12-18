@@ -159,7 +159,7 @@ export function rackAssembly(scene: T.Scene, next: T.Texture) {
     reflection.position.set(.34,1.51,.97);
     reflection.intensity = .081*smooth(5.38,5.82,p)*(1-smooth(6.82,7.28,p));
 
-    if (p < 6.25) return;
+    if (p < 6.25) return point;
     const portrait = 1-smooth(.52,1.64,aspect);
     const focus = smooth(6.25,6.59,p);
     const straight = smooth(6.48,7.52,p);
@@ -174,5 +174,6 @@ export function rackAssembly(scene: T.Scene, next: T.Texture) {
     camera.far = lerp(120,4.8,smooth(6.72,7.17,p));
     camera.fov = lerp(camera.fov,optical(p) + portrait*(27-22*straight),focus);
     camera.updateProjectionMatrix();
+    return point;
   };
 }
