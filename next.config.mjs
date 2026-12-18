@@ -1,4 +1,7 @@
-const isolated = { key: "Cross-Origin-Resource-Policy", value: "same-origin" };
+const isolated = [
+  { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+  { key: "Access-Control-Allow-Origin", value: "https://www.the-saena.ai" },
+];
 const noIndex = { key: "X-Robots-Tag", value: "noindex" };
 
 /** @type {import('next').NextConfig} */
@@ -29,17 +32,17 @@ const config = {
       {
         source: "/diagrams/:path*",
         headers: [
-          isolated, noIndex,
+          ...isolated, noIndex,
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'none'" },
         ],
       },
       ...["campus", "accelerator", "fonts", "_next/static"].map(folder => ({
-        source: "/" + folder + "/:path*", headers: [isolated, noIndex],
+        source: "/" + folder + "/:path*", headers: [...isolated, noIndex],
       })),
-      { source: "/photography/:path*", headers: [isolated] },
-      { source: "/_next/image", headers: [isolated] },
-      { source: "/interaction-guard.js", headers: [isolated, noIndex] },
+      { source: "/photography/:path*", headers: [...isolated] },
+      { source: "/_next/image", headers: [...isolated] },
+      { source: "/interaction-guard.js", headers: [...isolated, noIndex] },
     ];
   },
 };
