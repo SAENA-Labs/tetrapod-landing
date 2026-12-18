@@ -127,5 +127,8 @@ export function makePrompt(lang: Locale) {
     "Saena Labs, Inc. / TETRAPOD",
     ui[lang].summary,
     ...products.map((p) => p.name + " — " + p[lang].body),
+    lang === "ko"
+      ? "GPU AC는 별도 연구 과제입니다. Mini Box의 기본 부품으로 가정하지 마세요. 팬리스 카드와 트랜지스터 이미지는 연구 방향을 설명하는 시각화입니다."
+      : "GPU AC is a separate research project. Do not assume it is installed in the Mini Box. The fanless card and transistor imagery illustrate research ideas.",
   ].join("\n\n");
 }

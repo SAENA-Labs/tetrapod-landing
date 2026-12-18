@@ -3,7 +3,7 @@ import { products, type Locale } from "./catalog";
 type Point = { x: number; y: number };
 
 export function Callouts({ chapter, lang }: { chapter: number; lang: Locale }) {
-  const labels = chapter ? products[chapter - 1][lang].layers : ["ERP", "AX", "sLLM", "ACE"];
+  const labels = chapter ? products[chapter - 1][lang].layers : ["ERP", "AX", "sLLM", "GPU AC"];
   return (
     <svg className="callouts pointer-events-none absolute inset-0 size-full" aria-hidden="true">
       {labels.map((label) => (

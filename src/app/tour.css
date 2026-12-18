@@ -114,3 +114,16 @@
   .open-gallery img { display: none; }
   .tour-bar { bottom: 5px; }
 }
+.pod-pin {
+  width: 50px; height: 50px; border-radius: 50%; translate: -50% -50%;
+  display: grid; place-items: center; animation: pin-enter .42s ease both;
+}
+.pod-pin::before, .pod-pin::after {
+  content: ""; grid-area: 1 / 1; width: 25px; aspect-ratio: 1; border-radius: 50%;
+  background: #b18bff23; border: 1px solid #efe8fdc9;
+  box-shadow: 0 0 12px #6d28d966; transition: background-color .24s, scale .24s;
+}
+.pod-pin::after { background: transparent; animation: pin-breathe 2.1s ease-out infinite; }
+.pod-pin:is(:hover,:focus-visible)::before { background: #6d28d991; scale: 1.26; }
+@keyframes pin-enter { from { opacity: 0; scale: .66; } to { opacity: 1; scale: 1; } }
+@keyframes pin-breathe { from { opacity: .8; scale: .95; } to { opacity: 0; scale: 1.86; } }

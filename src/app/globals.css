@@ -278,3 +278,11 @@ footer {
 @media (min-width: 741px) and (max-width: 1040px) {
   .stage .open-gallery img { display: none; }
 }
+@media (min-width: 741px) and (max-width: 850px) {
+  .toolbar .ask { display: none; }
+  .opening h1 { width: 46%; font-size: 2.85vw; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .opening:has(.boot[aria-hidden="true"]) h1 { animation: unveil .79s cubic-bezier(.23,.75,.16,1) both; }
+  @keyframes unveil { from { clip-path: inset(0 0 100%); translate: 0 22px; } to { clip-path: inset(-3%); translate: 0; } }
+}

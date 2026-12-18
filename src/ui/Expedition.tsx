@@ -9,7 +9,7 @@ import { seekChapter, trackHeight, useFlight } from "./useFlight";
 type Props = { lang: Locale; paused: boolean; inspect: (product: Product) => void; atlas: (index: number) => void };
 
 export function Expedition({ lang, paused, inspect, atlas }: Props) {
-  const { stage, canvas, status, chapter, active, expanded, entered } = useFlight(paused);
+  const { stage, canvas, status, chapter, active, expanded, entered, pins } = useFlight(paused);
   const text = ui[lang];
   const page = site[lang];
   const product = products[chapter - 1];
@@ -60,6 +60,14 @@ export function Expedition({ lang, paused, inspect, atlas }: Props) {
           {product && active && status === "ready" && (
             <button className="object-target absolute" aria-label={toggleLabel} tabIndex={-1} onClick={toggle} />
           )}
+          {pins && products.map((part, i) => (
+            <button
+              key={part.name} className="pod-pin absolute" aria-haspopup="dialog" onClick={() => atlas(i)}
+              aria-label={part.name + " / " + page.atlas}
+              title={part.name}
+              style={{ left: "var(--pin-" + i + "-x)", top: "var(--pin-" + i + "-y)" }}
+            />
+          ))}
           {!product && active && (
             <div className="tour-quick">
               <p className="eyeline">{page.atlas}</p>

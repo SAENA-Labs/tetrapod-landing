@@ -93,9 +93,14 @@ export function Hero({ lang, paused }: { lang: Locale; paused: boolean }) {
       try {
         const { createKinetic } = await import("@/world/kinetic");
         if (closed) return;
-        setLoaded(50);
+        setLoaded(33);
+        await new Promise<void>((done) => requestAnimationFrame(() => done()));
+        if (closed) return;
         scene = createKinetic(element);
         resize();
+        setLoaded(67);
+        await new Promise<void>((done) => requestAnimationFrame(() => done()));
+        if (closed) return;
         scene.render({ time: 0, pointerX: 0, pointerY: 0, progress: 0, reducedMotion: reduce.matches });
         setLoaded(100);
         resume();

@@ -7,7 +7,7 @@ type Status = "loading" | "ready" | "static";
 
 // Units are fractions of the *measured* sticky viewport. The same coordinate
 // map powers the scroll camera, links in the menu and the layer controls.
-const APPROACH = 1.8;
+const APPROACH = 2.55;
 const TRAVEL = 1.65;
 const LENGTH = APPROACH + CYCLE * TRAVEL;
 export const trackHeight = (LENGTH + 1) * 100 + "svh";
@@ -31,7 +31,7 @@ export function useFlight(paused: boolean) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const frozen = useRef(paused);
   const [status, setStatus] = useState<Status>("loading");
-  const [view, setView] = useState({ chapter: 0, expanded: false, active: false, entered: false });
+  const [view, setView] = useState({ chapter: 0, expanded: false, active: false, entered: false, pins: false });
 
   useEffect(() => { frozen.current = paused; }, [paused]);
 
@@ -88,11 +88,13 @@ export function useFlight(paused: boolean) {
       const words = reduced ? 0 : curve(0.88, 1.17, unit) * (1 - curve(1.5, 1.93, unit));
       const opacity = still ? 1 : state.opacity;
       const active = opacity > 0.18;
-      const entered = unit >= APPROACH - 0.08;
-      const viewKey = [chapter, expanded, active, entered].join("/");
+      const entered = unit >= 1.86;
+      const pins = entered && cursor <= 0.125 && Boolean(world);
+      const viewKey = [chapter, expanded, active, entered, pins].join("/");
       if (priorView !== viewKey) {
         priorView = viewKey;
-        setView({ chapter, expanded, active, entered });
+        dirty = true;
+        setView({ chapter, expanded, active, entered, pins });
       }
 
       const scale = width < 741 ? 0.91 : 0.455;
@@ -121,6 +123,16 @@ export function useFlight(paused: boolean) {
           progress, intro, time: reduced ? 0 : clock,
           pointerX: reduced ? 0 : px, pointerY: reduced ? 0 : py, reducedMotion: reduced,
         });
+        // Reuse the world-space arm tips for both the projected leader
+        // lines and the accessible, independently targetable hit areas.
+        if (pins) {
+          for (let i = 0; i < 4; i++) {
+            const tip = anchors[i];
+            if (!tip) continue;
+            host.style.setProperty("--pin-" + i + "-x", tip.x * 100 + "%");
+            host.style.setProperty("--pin-" + i + "-y", tip.y * 100 + "%");
+          }
+        }
         const calloutOpacity = chapter
           ? (still ? Number(expanded) : curve(0.09, 0.195, delta) * (1 - curve(0.28, 0.32, delta)))
           : curve(1.72, 1.98, unit) * (1 - curve(0.025, 0.155, Math.abs(delta)));
