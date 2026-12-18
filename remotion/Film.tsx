@@ -12,7 +12,7 @@ import { curve, position } from "../src/ui/motion";
 import { DURATION, FPS, score } from "./score";
 import "./film.css";
 
-type Props = { language: Locale };
+type Props = { language: Locale; preview?: boolean };
 
 export function FilmRoot() {
   return (
@@ -43,7 +43,7 @@ function useType(language: Locale) {
   }, [language, delayRender, continueRender, cancelRender]);
 }
 
-function Film({ language }: Props) {
+export function Film({ language, preview = false }: Props) {
   const lang = language === "ko" ? "ko" : "en";
   useType(lang);
   const frame = useCurrentFrame();
@@ -58,11 +58,11 @@ function Film({ language }: Props) {
   const markers = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
-    const scene = createWorld(canvas.current!, true);
-    scene.resize(width, height, 1);
+    const scene = createWorld(canvas.current!, !preview);
+    scene.resize(width, height, preview ? (window.innerWidth < 780 ? 0.46 : 0.75) : 1);
     world.current = scene;
     return () => { world.current = null; scene.dispose(); };
-  }, [width, height]);
+  }, [width, height, preview]);
 
   useLayoutEffect(() => {
     const anchors = world.current!.render({ time, progress, intro });
@@ -74,14 +74,14 @@ function Film({ language }: Props) {
 
   return (
     <AbsoluteFill className="tetrapod-film" lang={lang}>
-      <canvas ref={canvas} width={width} height={height} />
+      <canvas ref={canvas} style={{ width, height }} />
       <div ref={markers}><Callouts chapter={chapter} lang={lang} /></div>
       {product?.asset && insertTime >= 0 && insertTime <= 3.3 && (
         <AbsoluteFill style={{ opacity: insertOpacity, background: "#0b0a12" }}>
-          {["detail", "front", "orbit"].map((angle, i) => (
+          {["detail", "installed", "studio"].map((angle, i) => (
             <Img
               key={angle}
-              src={staticFile("renders/" + product.asset + "-" + angle + ".webp")}
+              src={staticFile("photography/" + product.asset + "-" + angle + ".webp")}
               width={width} height={height}
               style={{
                 position: "absolute", objectFit: i === 0 ? "cover" : "contain",
