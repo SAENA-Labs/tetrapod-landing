@@ -133,6 +133,7 @@ def glass(mat, row, x, y, z, w, h, direction='f', column=None):
 
 
 def column(mat, x, y, z, radius, height, sections=8):
+    sections = max(20, sections)
     ring = [(cos(i*tau/sections)*radius, sin(i*tau/sections)*radius) for i in range(sections)]
     points = [(x+a, y+level, z+b) for level in (0, height) for a, b in ring]
     faces = [(j,j+sections,sections+(j+1)%sections,(j+1)%sections) for j in range(sections)]
@@ -162,6 +163,8 @@ def curtain_wall(x, z, length, bays, direction='f'):
     for i in range(bays+1):
         u = -length/2+i*grid
         strip('black', u, (ROOF+BASE)/2, .055, .135, ROOF-BASE, .18)
+        strip('black', u-.081, (ROOF+BASE)/2, .026, .018, ROOF-BASE, .052)
+        strip('black', u+.081, (ROOF+BASE)/2, .026, .018, ROOF-BASE, .052)
         if front:
             strip('trim', u, (ROOF+BASE)/2, .15, .038, ROOF-BASE, .022)
 
@@ -577,6 +580,10 @@ def export(out, suites):
     bpy.ops.export_scene.gltf(
         filepath=str(out/'tower.glb'), export_format="GLB", export_yup=True,
         export_materials='EXPORT', export_normals=True, export_texcoords=True,
+        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+        export_draco_position_quantization=18, export_draco_normal_quantization=12,
+        export_draco_texcoord_quantization=16, export_draco_color_quantization=10,
+        export_draco_generic_quantization=12,
         export_animations=False, export_cameras=False, export_lights=False,
     )
     presentation(scene)

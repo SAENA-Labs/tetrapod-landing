@@ -18,6 +18,12 @@ def fabric(name):
         tone = 231 + noise(3) + 4*wave(z*31) + 7*wave(z*12)
         tone -= 17*np.maximum(0, wave(z*19 + 3*wave(x*2)))**9
         tone += 6*wave(z*97) + noise(4) * np.maximum(0,wave(4*x))**4
+    elif name == 'paint':
+        tone = 243 + noise(2.7) + 2*wave(x*7+y*11)
+    elif name == 'plastic':
+        tone = 238 + noise(6) + 3*wave(x*81+y*77)
+    elif name == 'leather':
+        tone = 233 + noise(5) - 9*np.maximum(0,wave(x*37+3*wave(y*15)))**6
     elif name == 'silver':
         tone = 239 + noise(3) + rng.normal(0, 5, (n,1))
     elif name == 'cotton':

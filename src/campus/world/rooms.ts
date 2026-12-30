@@ -214,17 +214,17 @@ export function studioOffice(scene: T.Scene, office: T.Group) {
       material.forceSinglePass = true;
       material.side = T.DoubleSide;
       if (aqua || frost) {
-        material.opacity = frost ? .68 : .29;
-        material.roughness = frost ? .53 : .137;
+        material.opacity = frost ? .50 : .18;
+        material.roughness = frost ? .46 : .095;
         material.metalness = .025;
       }
     }
   });
-  scene.environmentIntensity = .72;
-  attach(scene,new T.HemisphereLight(0xe6f3ff,0xe4dacf,1.46));
+  scene.environmentIntensity = .49;
+  attach(scene,new T.HemisphereLight(0xe7efff,0xb6a998,.84));
   // The same west-facing daylight reaches both levels, with a shadow
   // volume covering the mezzanine, the round room and the buyer's desk.
-  const west = attach(scene,new T.DirectionalLight(0xfff7ea,1.97),[-14.9,8.24,-3.65]);
+  const west = attach(scene,new T.DirectionalLight(0xffe6c6,2.31),[-14.9,8.24,-3.65]);
   attach(scene,west.target,[-.7,2.54,.18]);
   const camera = west.shadow.camera;
   camera.left=-10.05;
@@ -234,10 +234,10 @@ export function studioOffice(scene: T.Scene, office: T.Group) {
   keyShadow(west,2048,31);
   west.shadow.normalBias=.008;
   west.shadow.radius=3.1;
-  attach(scene,new T.DirectionalLight(0xd5eaff,.72),[.34,2.65,-4.1]);
+  attach(scene,new T.DirectionalLight(0xd5eaff,.40),[.34,2.65,-4.1]);
   attach(scene,new T.PointLight(0xffe4bf,5.83,5.93,2),[-4.48,2.91,-2.17]);
   attach(scene,new T.PointLight(0xe4f6ff,4.82,5.87,2),[4.89,2.67,-1.56]);
-  attach(scene,new T.PointLight(0xfffbef,8.13,10.1,2),[-.34,5.53,1.96]);
+  attach(scene,new T.PointLight(0xfffbef,6.9,10.1,2),[-.34,5.53,1.96]);
   const task = attach(scene,new T.SpotLight(0xffebcf,.33,1.24,1.04,.87,2),[.66,1.092,.105]);
   attach(scene,task.target,[.45,.744,.27]);
   const screen = workstation(scene);
@@ -248,21 +248,31 @@ export function studioOffice(scene: T.Scene, office: T.Group) {
     if (match) staff.push({part,id:Number(match[1]),role:match[2],base:part.rotation.clone()});
   });
 
-  const rng = random(5961);
-  const dots = new Float32Array(3*106);
-  for (let i=0;i<dots.length;i+=3) {
-    dots[i] = -8+rng()*11;
-    dots[i+1] = 1.04+rng()*4.12;
-    dots[i+2] = -3+rng()*11;
+  // GPU-side particle motion, varying size and a soft circular profile;
+  // static deterministic positions, no per-particle CPU updates.
+  const rng = random(5961), dust = new T.BufferGeometry();
+  const dots = new Float32Array(3*144), seeds=new Float32Array(144);
+  for(let i=0;i<seeds.length;i++){
+    dots[i*3]=-8+rng()*11; dots[i*3+1]=1.04+rng()*4.12; dots[i*3+2]=-3+rng()*11;
+    seeds[i]=rng();
   }
-  const dust = new T.BufferGeometry();
   dust.setAttribute("position",new T.BufferAttribute(dots,3));
-  const air = attach(scene,new T.Points(dust,new T.PointsMaterial({
-    color:0xfff8e9,transparent:true,opacity:.16,size:.0063,blending:T.AdditiveBlending,depthWrite:false,
-  })));
+  dust.setAttribute("seed",new T.BufferAttribute(seeds,1));
+  const mist=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{time:{value:0},amount:{value:0}},
+    vertexShader:`uniform float time;attribute float seed;varying float alpha;
+      void main(){vec3 p=position+vec3(.09*sin(time*.23+seed*14.),.07*cos(time*.19+seed*19.),.04*sin(time*.16+seed*9.));
+        vec4 view=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*view;
+        gl_PointSize=clamp((1.6+seed*3.)/max(-view.z*.34,1.),1.,3.2);
+        alpha=(.4+.6*seed)*smoothstep(.45,1.6,-view.z)*(1.-smoothstep(7.,13.,-view.z));}`,
+    fragmentShader:`uniform float amount;varying float alpha;
+      void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.96,.83,.65,amount*alpha*.22*(1.-smoothstep(.1,1.,r)));}`});
+  const air=attach(scene,new T.Points(dust,mist));
   return {
     update({p,t}: Shot, language: CampusFrame["language"]) {
-      air.position.set(.113*Math.sin(.23*t),.107*Math.sin(.174*t),0);
+      mist.uniforms.time.value=t;
+      mist.uniforms.amount.value=smooth(1.42,1.78,p)*(1-smooth(2.3,2.65,p));
+      air.visible=mist.uniforms.amount.value>.002;
       for (const {part,role,id,base} of staff) {
         const phase = id*3.21;
         const work = smooth(-.46,.23,Math.sin((.72+id*.035)*t+phase));

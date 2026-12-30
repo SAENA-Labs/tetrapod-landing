@@ -22,7 +22,7 @@ function electronics(board: T.Group, grain: T.Texture, brush: T.Texture, mask: T
   const memory = (part: T.Object3D,i:number) => {
     part.position.set((.476+Math.floor((i%12)/3)*.251)*(i<12 ? 1:-1),((i%3)-1)*.224,-.029);
   };
-  repeat(board,new RoundedBoxGeometry(.209,.17,.039,1,.004),black,24,memory);
+  repeat(board,new RoundedBoxGeometry(.209,.17,.039,3,.004),black,24,memory);
   repeat(board,new T.CylinderGeometry(.006,.006,.001,10),alloy(0x696961,.62,.13),24,(part,i)=>{
     memory(part,i);
     part.rotation.x = Math.PI/2;
@@ -41,8 +41,8 @@ function electronics(board: T.Group, grain: T.Texture, brush: T.Texture, mask: T
     part.position.set((i<20 ? 1:-1)*(1.389+.104*(i%2)),(Math.floor(i%20/2)-4.5)*.069,.001);
     part.rotation.x = Math.PI/2;
   };
-  repeat(board,new T.CylinderGeometry(.029,.029,.093,16),silver,40,choke);
-  repeat(board,new T.CylinderGeometry(.027,.027,.011,16),black,40,(part,i)=>{
+  repeat(board,new T.CylinderGeometry(.029,.029,.093,24),silver,40,choke);
+  repeat(board,new T.CylinderGeometry(.027,.027,.011,24),black,40,(part,i)=>{
     choke(part,i);
     part.position.z+=.037;
   });
@@ -67,7 +67,7 @@ function electronics(board: T.Group, grain: T.Texture, brush: T.Texture, mask: T
   };
   repeat(packageRoot,new T.BoxGeometry(.014,.048,.016),silver,84,bridge);
   repeat(packageRoot,new T.BoxGeometry(.0142,.027,.017),pads,84,bridge);
-  repeat(packageRoot,new T.SphereGeometry(.0067,6,4),silver,20*20,(part,i)=>{
+  repeat(packageRoot,new T.SphereGeometry(.0067,12,8),silver,20*20,(part,i)=>{
     part.position.set((i%20-9.5)*.029,(Math.floor(i/20)-9.5)*.029,-.052);
   });
   repeat(packageRoot,new T.CylinderGeometry(.011,.011,.004,12),gold,4,(part,i)=>{

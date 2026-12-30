@@ -98,15 +98,15 @@ function network(parent: T.Group, sites: Site[], bonds: Bond[], outer: boolean) 
   const atoms = densityShell(false,outer);
   const links = densityShell(true,outer);
   const radius = outer ? .246:.312;
-  const spheres = repeat(parent,new T.SphereGeometry(radius,outer ? 15:42,outer ? 10:27),
+  const spheres = repeat(parent,new T.SphereGeometry(radius,outer ? 15:64,outer ? 10:40),
     atoms,sites.length,(part,i) => part.position.copy(sites[i]));
   // A bond narrows between the atoms and merges into both density
   // surfaces symmetrically. The lattice coordinates remain unchanged.
   const profile = outer ? new T.CylinderGeometry(.042,.042,1,7)
-    : new T.LatheGeometry(Array.from({length:25},(_,i)=>{
-      const y=i/24-.5;
+    : new T.LatheGeometry(Array.from({length:37},(_,i)=>{
+      const y=i/36-.5;
       return new T.Vector2(.076+.141*Math.pow(Math.min(1,Math.abs(y)/.38),4),y);
-    }),32);
+    }),48);
   const struts = repeat(parent,profile,
     links,bonds.length,(part,i)=>{
       const [a,b] = bonds[i];
@@ -190,7 +190,7 @@ function probability(scene: T.Scene,noise: T.Texture,orientation:T.Quaternion) {
         gl_FragColor = vec4(amount*(sum*edge+nucleus),1.);
       }`,
   });
-  attach(cloud,new T.Mesh(new T.SphereGeometry(1,42,27),material))
+  attach(cloud,new T.Mesh(new T.SphereGeometry(1,64,40),material))
     .scale.setScalar(.42);
   const rng = random(214931);
   const samples = new Float32Array(11600*3);

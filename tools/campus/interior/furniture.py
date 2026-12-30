@@ -109,14 +109,15 @@ def chest(w=.44,h=.633,d=.583,count=2):
     span=(h-.068)/count
     for i in range(count):
         y=.047+span*(i+.5)
-        box((0,y,d/2+.003),(w-.016,span-.005,.019),'f8f7f5','Paint')
+        with frame((0,y,d/2+.003), pitch=pi/2):
+            slab((0,0,0),(w-.016,.019,span-.005),.008,'f8f7f5','Paint',.0025,4)
         box((0,y+span/2-.018,d/2+.013),(w*.405,.022,.005),'645e56','Blackened')
         box((0,y+span/2-.012,d/2+.019),(w*.401,.010,.012),rodcolor,'Chrome')
 
 
 def chair(close=False,meeting=False):
     dark='d5d8da' if not meeting else '266273'
-    n=12 if close else 7
+    n=20 if close else 12
     for i in range(5):
         with frame((0,0,0),yaw=i*m.tau/5+.14):
             beam((0,.132,0),(.27,.069,0),.029,.043,'4f5251','Blackened')
@@ -140,8 +141,8 @@ def chair(close=False,meeting=False):
     # Bow the textile around the lumbar support. The rounded edge is traced
     # from the very same profile so the fabric ends inside the frame.
     with frame((0,.551+height*.5,.208),pitch=.137):
-        cols=18 if close else 8
-        rows=12 if close else 6
+        cols=32 if close else 18
+        rows=22 if close else 12
         def upholstery(g,f,face=0):
             corner=max(0.,1.-min(f,1.-f)*9.)
             width=.215+.009*sin(f*3.9)-.023*corner*corner

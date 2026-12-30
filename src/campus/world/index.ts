@@ -1,4 +1,5 @@
 import * as T from "three";
+import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { grain, release, smooth } from "../../world/kit";
 import { descend, enter, type CampusFrame, type Shot } from "./camera";
@@ -12,6 +13,7 @@ import { siliconPaths } from "./circuits";
 import { crystal } from "./crystal";
 import { optics } from "./lens";
 import { reflectionFields } from "./lighting";
+import { enhanceMaterials, floorReflection, nightEnvironment } from "./quality";
 
 export type { CampusFrame } from "./camera";
 
@@ -57,13 +59,20 @@ export function createCampus(canvas: HTMLCanvasElement) {
   const textures = new Set<T.Texture>();
   const detached = new Set<T.Group>();
   const loading = new AbortController();
-  const loader = new GLTFLoader();
+  const decoder = new DRACOLoader().setDecoderPath("/campus/draco/").setDecoderConfig({type:"js"}).setWorkerLimit(2);
+  const loader = new GLTFLoader().setDRACOLoader(decoder);
   let closed = false;
   let first: Promise<void> | undefined;
   let releaseFields: (() => void) | undefined;
   let aspect = 1;
   let draw: ((frame: Shot,language: CampusFrame["language"]) => void) | undefined;
   let screen: ReturnType<typeof studioOffice> | undefined;
+  let plane: ReturnType<typeof floorReflection> | undefined;
+  let night: T.WebGLRenderTarget | undefined;
+  let originalHall: T.Texture | null = null;
+  let previousP: number | undefined;
+  let previousTime = 0;
+  const hdr = renderer.extensions.has("EXT_color_buffer_float") || renderer.extensions.has("EXT_color_buffer_half_float");
 
   async function model(name: string) {
     const path = "/campus/";
@@ -105,12 +114,18 @@ export function createCampus(canvas: HTMLCanvasElement) {
     if (closed) return;
     sky.mapping = T.EquirectangularReflectionMapping;
     sky.wrapS = T.RepeatWrapping;
+    enhanceMaterials([building,visitor,room,aisle],Math.min(8,renderer.capabilities.getMaxAnisotropy()),textures);
     const field = grain();
     field.repeat.set(2,8);
     textures.add(field);
     horizon(tower.scene,sky);
     horizon(office.scene,sky);
     releaseFields = reflectionFields(renderer,hall.scene,chip.scene,office.scene);
+    originalHall=hall.scene.environment;
+    if(hdr) {
+      night=nightEnvironment(renderer);
+      plane=floorReflection(hall.scene);
+    }
     const traffic = district(tower.scene,office.scene,sky,building);
     const clouds = flight(tower.scene,cloud);
     const outdoors = facade(tower.scene,building,visitor);
@@ -157,6 +172,8 @@ export function createCampus(canvas: HTMLCanvasElement) {
         const die = extract(hall.camera,frame);
         if (p > 7.06) traces(chip.camera,hall.camera,die,frame);
         if (p < 7.518) {
+          hall.scene.environment = night && p<4.37 ? night.texture : originalHall;
+          plane?.update(frame,hdr);
           core(p,t,hall.camera.position.y);
           underground(frame);
           if (p > 7.06) render(chip,true);
@@ -190,6 +207,8 @@ export function createCampus(canvas: HTMLCanvasElement) {
   function releaseAll() {
     draw=undefined;
     screen?.dispose();
+    plane?.dispose();
+    night?.dispose();
     for (const {scene} of sets) {
       scene.traverse(object => {
         if (object instanceof T.Light) object.dispose();
@@ -202,6 +221,7 @@ export function createCampus(canvas: HTMLCanvasElement) {
     textures.forEach(disposeTexture);
     textures.clear();
     lens.dispose();
+    decoder.dispose();
     renderer.dispose();
   }
 
@@ -225,8 +245,15 @@ export function createCampus(canvas: HTMLCanvasElement) {
     render(frame: CampusFrame) {
       if (closed || !draw) return;
       const frozen = frame.reducedMotion;
+      const p=T.MathUtils.clamp(frame.progress,-4,10);
+      const dt=frame.time-previousTime, delta=previousP===undefined?0:p-previousP;
+      // Limit blur to real continuous travel. A jump, first frame, pause or
+      // reduced-motion mode never gets a smear from stale history.
+      const motion=!frozen && dt>0 && dt<.10 && Math.abs(delta)<.18 ?
+        T.MathUtils.clamp(delta/dt/2.3,-1,1):0;
+      previousP=p; previousTime=frame.time;
       draw({
-        p:T.MathUtils.clamp(frame.progress,-4,10),
+        p, motion,
         t:frozen ? 0:frame.time,
         x:frozen ? 0:T.MathUtils.clamp(frame.pointerX ?? 0,-1,1),
         y:frozen ? 0:T.MathUtils.clamp(frame.pointerY ?? 0,-1,1),

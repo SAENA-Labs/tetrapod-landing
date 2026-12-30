@@ -22,7 +22,7 @@ function gateProfile(inner: number, outer: number, high: number, roof: number) {
   shape.lineTo(-inner,0);
   shape.closePath();
   return new T.ExtrudeGeometry(shape,{
-    depth:.617,curveSegments:4,bevelEnabled:true,bevelThickness:.017,bevelSize:.011,bevelSegments:2,
+    depth:.617,curveSegments:8,bevelEnabled:true,bevelThickness:.017,bevelSize:.011,bevelSegments:3,
   });
 }
 
@@ -37,7 +37,7 @@ function channels(scene: T.Scene, gold: T.Material, copper: T.Material, grain: T
   const steps = 10;
   const width = 13;
   box(scene,polymer,[27,.63,29],[0,floor-.315,-41.5],.067);
-  repeat(scene,new RoundedBoxGeometry(.281,.613,24.7,2,.049),silicon,width,(part,i) => {
+  repeat(scene,new RoundedBoxGeometry(.281,.613,24.7,4,.049),silicon,width,(part,i) => {
     part.position.set((i-6)*lane,floor+.298,-39.6);
   });
   const place = (part: T.Object3D, i: number) => {

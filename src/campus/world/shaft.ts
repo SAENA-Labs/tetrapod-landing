@@ -1,7 +1,8 @@
 import * as T from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { alloy, attach, lamp, node, random, repeat, smooth, type XYZ } from "../../world/kit";
 
-type Piece = { at: XYZ; scale: XYZ; color: number };
+type Piece = { at: XYZ; scale: XYZ; color: number; yaw?: number };
 
 // A cut through the building, registered to the hall below. One material
 // batch for architecture, one for lit workstations; no stacked GLB copies.
@@ -9,7 +10,9 @@ export function serviceCore(scene: T.Scene) {
   const group = node(scene,0,0,0);
   const structure: Piece[] = [];
   const lit: Piece[] = [];
+  const curved: Piece[] = [];
   const cuboid = (at: XYZ, scale: XYZ, color: number) => structure.push({at,scale,color});
+  const detail = (at: XYZ, scale: XYZ, color: number, yaw=0) => curved.push({at,scale,color,yaw});
   const emitter = (at: XYZ, scale: XYZ, color: number) => lit.push({at,scale,color});
   const rng = random(4079);
   const steel = 0x666969;
@@ -76,15 +79,21 @@ export function serviceCore(scene: T.Scene) {
         cuboid([x,base+2.62,-5.14],[3.13,.046,.083],steel);
         cuboid([x,base+.085,-5.14],[3.13,.162,.096],enamel);
         if (rng()<.24) {
-          cuboid([x,base+1.273,-5.02],[1.16,2.46,.115],shade ? 0x806553:0x505859);
+          // Frame, inset slab and latch remain distinct in the close cutaway.
+          cuboid([x-.626,base+1.28,-5.05],[.093,2.56,.18],steel);
+          cuboid([x+.626,base+1.28,-5.05],[.093,2.56,.18],steel);
+          cuboid([x,base+2.532,-5.05],[1.33,.08,.18],steel);
+          detail([x,base+1.273,-5.02],[1.16,2.46,.115],shade ? 0x806553:0x505859);
+          detail([x,base+1.23,-4.955],[.87,1.83,.015],shade ? 0x8c755c:0x5d6768);
           cuboid([x+.42,base+1.174,-4.91],[.039,.372,.051],brass);
+          detail([x+.42,base+1.174,-4.883],[.15,.023,.044],brass);
           for (let door=0;door<3;door++) {
-            cuboid([x+.51*(door-1),base+.571,-2.48],[.494,.976,.624],0x676763);
+            detail([x+.51*(door-1),base+.571,-2.48],[.494,.976,.624],0x676763);
             cuboid([x+.51*(door-1),base+.859,-2.151],[.214,.023,.034],steel);
           }
           continue;
         }
-        cuboid([x,base+.738,z],[2.89,.08,1.28],table);
+        detail([x,base+.738,z],[2.89,.08,1.28],table);
         for (const leg of [-1,1]) {
           cuboid([x+leg*1.16,base+.39,z-.08],[.052,.608,.075],steel);
           cuboid([x+leg*1.16,base+.112,z-.08],[.068,.044,.892],steel);
@@ -92,15 +101,37 @@ export function serviceCore(scene: T.Scene) {
         cuboid([x-.108,base+.809,z+.282],[.584,.029,.22],enamel);
         cuboid([x+.496,base+.812,z+.282],[.091,.037,.128],enamel);
         cuboid([x,base+1.023,z-.29],[.091,.46,.064],steel);
-        cuboid([x,base+1.29,z-.19],[.844,.551,.084],enamel);
-        if (rng()>.21) emitter([x,base+1.29,z-.145],[.78,.461,.018],rng()>.67 ? 0x96b2bd:0x475463);
-        cuboid([x+.567,base+.681,z+.77],[.488,.854,.109],enamel);
-        cuboid([x+.566,base+.459,z+.576],[.5,.091,.56],enamel);
-        cuboid([x+.56,base+.24,z+.59],[.069,.48,.078],steel);
+        detail([x,base+1.29,z-.19],[.844,.551,.084],0x26292f);
+        detail([x,base+.773,z-.21],[.323,.028,.251],steel);
+        if (rng()>.21) {
+          emitter([x,base+1.29,z-.145],[.78,.461,.018],rng()>.67 ? 0xb4c9d3:0x687d91);
+          cuboid([x-.302,base+1.29,z-.133],[.129,.444,.004],0x35455d);
+          for(let row=0;row<5;row++) {
+            cuboid([x+.051,base+1.43-.054*row,z-.131],[.42-.035*(row%3),.013,.003],row===1?0x7058a7:0x8d9aab);
+          }
+          cuboid([x+.278,base+1.12,z-.131],[.124,.037,.004],0x7569a1);
+        }
+        const chairX=x+.56, chairZ=z+.62;
+        detail([chairX,base+.759,chairZ+.184],[.458,.52,.105],0x31363e);
+        detail([chairX,base+.475,chairZ],[.488,.104,.48],0x3b424a);
+        detail([chairX,base+.428,chairZ+.142],[.081,.11,.146],steel);
+        cuboid([chairX,base+.235,chairZ],[.069,.39,.078],steel);
+        for(let arm=-1;arm<=1;arm+=2){
+          detail([chairX+arm*.251,base+.606,chairZ],[.054,.035,.25],0x373b41);
+          cuboid([chairX+arm*.238,base+.52,chairZ+.067],[.035,.15,.04],steel);
+        }
+        for(let leg=0;leg<4;leg++){
+          const a=Math.PI*.5*leg+.31;
+          detail([chairX+.129*Math.sin(a),base+.06,chairZ+.129*Math.cos(a)],[.038,.04,.274],steel,a);
+          detail([chairX+.254*Math.sin(a),base+.037,chairZ+.254*Math.cos(a)],[.048,.064,.053],0x282b32,a);
+        }
         cuboid([x+.29,base+1.83,-5.18],[.081,3.67,.161],brass);
         cuboid([x,base+1.27,-5.19],[2.41,.048,.22],steel);
-        if (rng()>.34) emitter([x-.258,base+1.82,-8.521],[2.41,1.73,.064],
-          shade ? 0x996348:0x556a88);
+        if (rng()>.34) {
+          emitter([x-.258,base+1.82,-8.521],[2.41,1.73,.064],shade ? 0xb48364:0x6f8cad);
+          for(const m of [-.258-1.21,-.258,-.258+1.21]) cuboid([x+m,base+1.82,-8.48],[.045,1.82,.045],steel);
+          for(const m of [base+.943,base+2.697]) cuboid([x-.258,m,-8.48],[2.46,.05,.045],steel);
+        }
         cuboid([x,base+3.26,-4.62],[2.42,.148,.279],steel);
         emitter([x,base+3.194,-4.583],[2.23,.031,.345],tone);
       }
@@ -119,10 +150,11 @@ export function serviceCore(scene: T.Scene) {
     }
   }
 
-  function draw(batch: Piece[], material: T.Material) {
-    const mesh = repeat(group,new T.BoxGeometry(),material,batch.length,(part,i) => {
+  function draw(batch: Piece[], material: T.Material, rounded=false) {
+    const mesh = repeat(group,rounded ? new RoundedBoxGeometry(1,1,1,4,.064) : new T.BoxGeometry(),material,batch.length,(part,i) => {
       part.position.set(...batch[i].at);
       part.scale.set(...batch[i].scale);
+      part.rotation.y=batch[i].yaw??0;
     });
     const value = new T.Color();
     batch.forEach(({color},i) => mesh.setColorAt(i,value.set(color)));
@@ -154,6 +186,7 @@ export function serviceCore(scene: T.Scene) {
     );
   };
   draw(structure,material);
+  draw(curved,material,true);
   draw(lit,lamp(0xffffff,1.84));
 
   // Multiple distances across a bend use the same arc length so the

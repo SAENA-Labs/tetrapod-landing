@@ -91,14 +91,14 @@ def tint(code, weight):
 # Base color always comes from a local surface palette and the baked occlusion.
 # Material slots describe the physical response, independent of pigment.
 finishes = {
-    "Paint": (.57, .08), "Chrome": (.25, .89), "Blackened": (.34, .49),
-    "Polymer": (.39, .025), "Ceramic": (.23, .08), "Paper": (.78, 0.),
+    "Paint": (.61, .035, "paint"), "Chrome": (.25, .89), "Blackened": (.34, .49),
+    "Polymer": (.46, .025, "plastic"), "Ceramic": (.23, .08), "Paper": (.78, 0.),
     "Walnut": (.43, .015, "oak"), "Acoustic": (.88, 0., "felt"),
     "Linen": (.79, 0., "weave"), "Carpet": (.86, 0., "carpet"),
     "Terrazzo": (.32, .04, "terrazzo"), "Plant": (.47, 0.),
-    "Skin": (.61, 0.), "Textile": (.79, 0.), "Glass": (.13, .06),
+    "Skin": (.61, 0.), "Textile": (.82, 0., "weave"), "Glass": (.13, .06),
     "Aqua": (.115, .14), "Frost": (.48, .055), "Broadloom": (.85, 0., "broadloom"),
-    "Shirting": (.75, 0., "cotton"), "Hair": (.49, .015), "Leather": (.42, .04),
+    "Shirting": (.75, 0., "cotton"), "Hair": (.49, .015), "Leather": (.48, .025, "leather"),
     "Silver": (.35, .65, "silver"), "Keyboard": (.58, .025, "keys"),
     "Rack": (.38, .38, "servers"), "Gasket": (.67, .08, "grate"),
     "LCD": (.24, .1, "displays", .54), "Book": (.62, .01, "page"),
@@ -220,6 +220,7 @@ def box(c, size, color, finish="Paint", occludes=True):
 
 
 def rounded(w, d, r, n=2):
+    n = max(4, n)
     a, b = w/2, d/2
     r = min(a*.998, b*.998, max(0., r))
     if r == 0:
@@ -248,12 +249,18 @@ def bridge(rows, colours, finish, capped=True, smooth=True, occludes=True):
 def slab(c, size, r, color, finish="Paint", bevel=0., n=2):
     x,y,z = c
     w,h,d = size
-    b = min(bevel, h*.45, r*.78)
-    levels = [(-h/2+b, 0), (h/2-b, 0)]
+    # Rounded edge rolls across multiple cross-sections rather than a single chamfer.
+    # Keep the same outer dimensions and pivot, including shallow laminates.
+    b = min(bevel if bevel > 0 else min(h*.12,r*.12), h*.42, r*.65)
+    levels = [(-h/2,0), (h/2,0)]
     if b > 0:
-        levels = [(-h/2,b)] + levels + [(h/2,b)]
+        segments = 4
+        levels = [(-h/2+b*(1-cos(j*pi/2/segments)), b*(1-sin(j*pi/2/segments)))
+                  for j in range(segments+1)]
+        levels += [(h/2-b*(1-cos(j*pi/2/segments)), b*(1-sin(j*pi/2/segments)))
+                                         for j in reversed(range(segments+1))]
     rows = [[(x+u,y+j,z+v) for u,v in rounded(w-s*2,d-s*2,r-s,n)] for j,s in levels]
-    bridge(rows, color, finish, smooth=False)
+    bridge(rows, color, finish, smooth=True)
 
 
 def circles(n):
@@ -262,6 +269,7 @@ def circles(n):
 
 def loft(rows, color, finish="Paint", n=12, twist=0., shape=None):
     # Each row is (center height, X radius, Z radius, X center, Z center).
+    n = max(16,n)
     rings = []
     for level, item in enumerate(rows):
         y, a, b, x, z = item
@@ -279,6 +287,7 @@ def loft(rows, color, finish="Paint", n=12, twist=0., shape=None):
 def oval(c, radii, color, finish="Paint", n=12, rings=8, occludes=True):
     x,y,z = c
     a,b,d = radii
+    n, rings = max(18,n), max(10,rings)
     samples = circles(n)
     levels = []
     for j in range(rings+1):
@@ -297,6 +306,7 @@ def rod(a, b, radius, color, finish="Paint", n=8, end=None, occludes=True):
     a, b = V(a), V(b)
     if (b-a).length < .000001:
         return
+    n = max(12,n) if radius >= .009 else max(8,n)
     e = radius if end is None else end
     mtx = basis_for(b-a)
     xy = [mtx @ V((x,0,z)) for x,z in circles(n)]
@@ -311,6 +321,7 @@ def beam(a, b, w, d, col, mat="Paint"):
 
 def curve(points, r, col, mat="Paint", steps=4, n=7, occludes=True):
     """Sweep a tube through Catmull–Rom knots with parallel-transport frames."""
+    steps, n = max(3,steps), max(10,n) if r >= .009 else max(8,n)
     path = list(map(V,points))
     path = [path[0]] + path + [path[-1]]
     dense = []
@@ -449,7 +460,11 @@ def save(room, out):
         filepath=str(dst / (room + ".glb")), export_format='GLB',
         export_yup=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False,
         export_animations=False, export_lights=False, export_cameras=False,
-        export_normals=True, export_texcoords=True, export_tangents=False,
+        export_normals=True, export_texcoords=True,
+        export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+        export_draco_position_quantization=18, export_draco_normal_quantization=12,
+        export_draco_texcoord_quantization=16, export_draco_color_quantization=10,
+        export_draco_generic_quantization=12, export_tangents=False,
         export_materials="EXPORT", export_extras=False)
     from studio import prepare
     prepare(room)

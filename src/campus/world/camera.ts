@@ -16,6 +16,7 @@ export type Shot = {
   x: number;
   y: number;
   aspect: number;
+  motion?: number;
 };
 
 // Shape-preserving cubic interpolation. Adjacent shots share velocity at
